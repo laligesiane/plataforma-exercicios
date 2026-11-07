@@ -1,5 +1,7 @@
 "use client";
 
+import { fmt } from "@/i18n/config";
+import { useDicionario } from "@/i18n/cliente";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { IconeRede } from "@/components/IconeRede";
@@ -49,13 +51,15 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
   const [apelido, setApelido] = useState(pagina?.apelido ?? normalizarApelido(nomePadrao));
   const [cor, setCor] = useState(lerCorResumo(pagina?.cor));
   const anoAtual = new Date().getFullYear();
+  const d = useDicionario();
+  const t = d.sitePro;
 
   return (
     <form action={acao} className="space-y-4">
-      <Subtitulo>Apresentação</Subtitulo>
+      <Subtitulo>{t.apresentacao}</Subtitulo>
       <div>
         <label htmlFor="apelido" className={rotulo}>
-          Endereço da página
+          {t.endereco}
         </label>
         <div className="flex items-center gap-1">
           <span className="shrink-0 text-sm text-tinta-suave">repasa.com.br/p/</span>
@@ -74,43 +78,43 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
       </div>
       <div>
         <label htmlFor="pagina-nome" className={rotulo}>
-          Nome na página
+          {t.nome}
         </label>
         <input id="pagina-nome" name="nome" defaultValue={pagina?.nome ?? nomePadrao} required maxLength={80} className={campo} />
-        <p className="mt-1 text-xs text-tinta-suave">A foto da página é a mesma do seu <Link href="/perfil" className="font-bold text-primaria hover:underline">Perfil</Link>.</p>
+        <p className="mt-1 text-xs text-tinta-suave">{t.foto1} <Link href="/perfil" className="font-bold text-primaria hover:underline">{t.perfil}</Link>.</p>
       </div>
       <div>
         <label htmlFor="destaque" className={rotulo}>
-          Frase de destaque
+          {t.destaque}
         </label>
         <input
           id="destaque"
           name="destaque"
           defaultValue={pagina?.destaque ?? ""}
           maxLength={120}
-          placeholder="Ex.: Aulas leves e práticas, do básico ao avançado"
+          placeholder={t.destaqueExemplo}
           className={campo}
         />
       </div>
       <div>
         <label htmlFor="bio" className={rotulo}>
-          Sobre você
+          {t.sobre}
         </label>
-        <textarea id="bio" name="bio" defaultValue={pagina?.bio ?? ""} maxLength={1500} rows={5} placeholder="Quem você é, como são suas aulas, para quem elas servem…" className={campo} />
+        <textarea id="bio" name="bio" defaultValue={pagina?.bio ?? ""} maxLength={1500} rows={5} placeholder={t.sobreExemplo} className={campo} />
       </div>
 
-      <Subtitulo>Suas aulas</Subtitulo>
+      <Subtitulo>{t.suasAulas}</Subtitulo>
       <div>
         <label htmlFor="materias" className={rotulo}>
-          O que você ensina
+          {t.ensina}
         </label>
-        <input id="materias" name="materias" defaultValue={pagina?.materias ?? ""} maxLength={200} placeholder="Ex.: Matemática para o ENEM, inglês para adultos" className={campo} />
-        <p className="mt-1 text-xs text-tinta-suave">Separe por vírgula: cada matéria vira uma etiqueta na página.</p>
+        <input id="materias" name="materias" defaultValue={pagina?.materias ?? ""} maxLength={200} placeholder={t.ensinaExemplo} className={campo} />
+        <p className="mt-1 text-xs text-tinta-suave">{t.ensinaAjuda}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="ensina_desde" className={rotulo}>
-            Ensina desde (ano)
+            {t.desde}
           </label>
           <input
             id="ensina_desde"
@@ -120,19 +124,19 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
             min={1950}
             max={anoAtual}
             defaultValue={pagina?.ensina_desde ?? ""}
-            placeholder={`Ex.: ${anoAtual - 5}`}
+            placeholder={fmt(t.exemploAno, { ano: anoAtual - 5 })}
             className={campo}
           />
         </div>
         <div>
           <label htmlFor="modalidade" className={rotulo}>
-            Como são as aulas
+            {t.modalidade}
           </label>
           <select id="modalidade" name="modalidade" defaultValue={pagina?.modalidade ?? ""} className={campo}>
-            <option value="">Prefiro não dizer</option>
-            {Object.entries(MODALIDADES).map(([valor, texto]) => (
+            <option value="">{t.naoDizer}</option>
+            {(Object.keys(MODALIDADES) as (keyof typeof MODALIDADES)[]).map((valor) => (
               <option key={valor} value={valor}>
-                {texto}
+                {t.modalidades[valor]}
               </option>
             ))}
           </select>
@@ -140,13 +144,13 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
       </div>
       <div>
         <label htmlFor="cidade" className={rotulo}>
-          Cidade
+          {t.cidade}
         </label>
-        <input id="cidade" name="cidade" defaultValue={pagina?.cidade ?? ""} maxLength={80} placeholder="Ex.: Recife, PE" className={campo} />
+        <input id="cidade" name="cidade" defaultValue={pagina?.cidade ?? ""} maxLength={80} placeholder={t.cidadeExemplo} className={campo} />
       </div>
       <div>
         <label htmlFor="formacao" className={rotulo}>
-          Formação e certificados
+          {t.formacao}
         </label>
         <textarea
           id="formacao"
@@ -154,13 +158,13 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
           defaultValue={pagina?.formacao ?? ""}
           maxLength={300}
           rows={3}
-          placeholder={"Uma por linha. Ex.:\nLicenciatura em Matemática (UFPE)\nCertificado de inglês C1"}
+          placeholder={t.formacaoExemplo}
           className={campo}
         />
       </div>
 
-      <Subtitulo>Redes sociais e contato</Subtitulo>
-      <p className="-mt-2 text-sm text-tinta-suave">Digite só o seu usuário (ou o número, no WhatsApp). A Repasa monta o link certinho.</p>
+      <Subtitulo>{t.redes}</Subtitulo>
+      <p className="-mt-2 text-sm text-tinta-suave">{t.redesTexto}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         {REDES.map((rede) => (
           <div key={rede}>
@@ -188,19 +192,19 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
       </div>
       <div>
         <label htmlFor="contato" className={rotulo}>
-          E-mail ou site
+          {t.contato}
         </label>
-        <input id="contato" name="contato" defaultValue={pagina?.contato ?? ""} maxLength={200} placeholder="Ex.: ana@email.com ou https://meusite.com.br" className={campo} />
+        <input id="contato" name="contato" defaultValue={pagina?.contato ?? ""} maxLength={200} placeholder={t.contatoExemplo} className={campo} />
       </div>
 
-      <Subtitulo>Cor da página</Subtitulo>
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cor da página">
-        {Object.entries(coresResumo).map(([valor, { nome, amostra }]) => (
+      <Subtitulo>{t.cor}</Subtitulo>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t.cor}>
+        {(Object.entries(coresResumo) as [keyof typeof coresResumo, (typeof coresResumo)[keyof typeof coresResumo]][]).map(([valor, { amostra }]) => (
           <label key={valor} className="cursor-pointer">
             <input type="radio" name="cor" value={valor} checked={cor === valor} onChange={() => setCor(lerCorResumo(valor))} className="peer sr-only" />
             <span className="flex items-center gap-2 rounded-full border-2 border-linha px-3 py-1.5 text-sm font-bold peer-checked:border-tinta peer-focus-visible:outline-2 peer-focus-visible:outline-primaria">
               <span className="size-4 rounded-full" style={{ background: amostra }} aria-hidden />
-              {nome}
+              {d.editorResumo.cores[valor]}
             </span>
           </label>
         ))}
@@ -208,16 +212,16 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
 
       <label className="flex items-center gap-2 pt-2 text-sm font-semibold">
         <input type="checkbox" name="publicada" defaultChecked={pagina?.publicada ?? false} className={caixaMarcar} />
-        Deixar a página no ar
+        {t.noArCheck}
       </label>
       <Mensagem estado={estado} />
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={enviando} className={botaoPrimario}>
-          {enviando ? "Salvando..." : "Salvar página"}
+          {enviando ? d.comum.salvando : t.salvar}
         </button>
         {pagina && (
           <Link href={`/p/${pagina.apelido}`} className="text-sm font-bold text-primaria hover:underline">
-            Ver minha página
+            {t.ver}
           </Link>
         )}
       </div>

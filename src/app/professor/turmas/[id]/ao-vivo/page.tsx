@@ -1,3 +1,5 @@
+import { LANG_HTML, fmt } from "@/i18n/config";
+import { obterDicionario, obterIdioma } from "@/i18n/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -10,7 +12,10 @@ import { exigirPapel } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { AtualizarSozinho } from "./AtualizarSozinho";
 
-export const metadata: Metadata = { title: "Aula ao vivo · Repasa" };
+export async function generateMetadata(): Promise<Metadata> {
+  const d = await obterDicionario();
+  return { title: `${d.professor.aoVivo} · Repasa` };
+}
 
 type Aluno = { id: string; nome: string | null; email: string };
 type Busca = { atividade?: string; desde?: string; tela?: string };
@@ -22,6 +27,8 @@ export default async function AulaAoVivo({ params, searchParams }: { params: Pro
   const busca = await searchParams;
   if (!ehUuid(id)) notFound();
   await exigirPapel("professor");
+  const [d, idioma] = await Promise.all([obterDicionario(), obterIdioma()]);
+  const t = d.professor;
   const supabase = await criarClienteServidor();
 
   const [{ data: turma }, { data: atribuicoes }] = await Promise.all([
@@ -60,7 +67,7 @@ export default async function AulaAoVivo({ params, searchParams }: { params: Pro
     ]);
     const exercicios = (exerciciosDb ?? []).map(({ config, ...resto }) => ({ ...(config ?? {}), ...resto }) as Exercicio);
     itens = exercicios.filter(ehAutomatico).flatMap((e, n) =>
-      (e.itens as Parameters<typeof textoDoItem>[0][]).map((i) => ({ id: i.id, texto: textoDoItem(i), exercicio: e.titulo || `Exercício ${n + 1}` })),
+      (e.itens as Parameters<typeof textoDoItem>[0][]).map((i) => ({ id: i.id, texto: textoDoItem(i), exercicio: e.titulo || fmt(t.exercicioN, { n: n + 1 }) })),
     );
     painel = painelAoVivo(
       alunos.map((a) => a.id),
@@ -81,10 +88,13 @@ export default async function AulaAoVivo({ params, searchParams }: { params: Pro
         )}
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight">{atual ? atual.titulo : "Aula ao vivo"}</h1>
+            <h1 className="text-3xl font-extrabold tracking-tight">{atual ? atual.titulo : t.aoVivo}</h1>
             <p className="mt-1 text-tinta-suave">
               {turma.nome}
-              {desde && ` · respostas desde ${new Date(desde).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}`}
+              {desde &&
+                fmt(t.respostasDesde, {
+                  hora: new Date(desde).toLocaleTimeString(LANG_HTML[idioma], { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }),
+                })}
             </p>
           </div>
           {atual && <AtualizarSozinho />}
@@ -92,9 +102,9 @@ export default async function AulaAoVivo({ params, searchParams }: { params: Pro
 
         {!naTela && (
           <form action={base} className="mt-6 flex flex-wrap gap-2">
-            <select name="atividade" defaultValue={atual?.id ?? ""} aria-label="Atividade" required className={`${campo} sm:w-auto sm:flex-1`}>
+            <select name="atividade" defaultValue={atual?.id ?? ""} aria-label={t.atividade} required className={`${campo} sm:w-auto sm:flex-1`}>
               <option value="" disabled>
-                Escolha a atividade da aula
+                {t.escolhaAtividade}
               </option>
               {publicadas.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -104,42 +114,41 @@ export default async function AulaAoVivo({ params, searchParams }: { params: Pro
             </select>
             <input type="hidden" name="desde" value="agora" />
             <button type="submit" className={botaoSecundario}>
-              Começar agora
+              {t.comecarAgora}
             </button>
           </form>
         )}
         {!naTela && !atual && (
           <p className="mt-4 text-sm text-tinta-suave">
-            Escolha uma atividade publicada e peça para a turma abrir. Você vê quem já está respondendo e onde a turma está errando, atualizando
-            sozinho a cada 5 segundos. Só contam as respostas a partir de quando você clicar em &quot;Começar agora&quot;.
-            {publicadas.length === 0 && " Esta turma ainda não tem atividades publicadas."}
+            {t.aoVivoExplica}
+            {publicadas.length === 0 && t.semPublicadas}
           </p>
         )}
 
         {atual && painel && (
           <>
             <div className="mt-6 grid grid-cols-3 gap-3">
-              <Numero valor={painel.ativos} de={alunos.length} rotulo="respondendo agora" />
-              <Numero valor={painel.porAluno.filter((a) => a.respondidos > 0).length} de={alunos.length} rotulo="já começaram" />
-              <Numero valor={painel.terminaram} de={alunos.length} rotulo="terminaram" />
+              <Numero valor={painel.ativos} de={alunos.length} rotulo={t.respondendo} />
+              <Numero valor={painel.porAluno.filter((a) => a.respondidos > 0).length} de={alunos.length} rotulo={t.comecaram} />
+              <Numero valor={painel.terminaram} de={alunos.length} rotulo={t.terminaram} />
             </div>
 
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <Link href={link({ tela: naTela ? undefined : "1" })} className="font-bold text-primaria hover:underline">
-                {naTela ? "Sair da tela da turma" : "Mostrar na tela da turma (sem nomes)"}
+                {naTela ? t.sairTela : t.mostrarTela}
               </Link>
               {!naTela && (
                 <Link href={link({ desde: "agora" })} prefetch={false} className="font-bold text-primaria hover:underline">
-                  Zerar a partir de agora
+                  {t.zerar}
                 </Link>
               )}
             </div>
 
             <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
-              <h2 className="text-lg font-bold">Item por item</h2>
-              <p className="mt-1 text-sm text-tinta-suave">A barra mostra quantos acertaram de primeira entre os que já responderam.</p>
+              <h2 className="text-lg font-bold">{t.itemPorItem}</h2>
+              <p className="mt-1 text-sm text-tinta-suave">{t.itemPorItemTexto}</p>
               {itens.length === 0 ? (
-                <p className="mt-3 text-sm text-tinta-suave">Esta atividade não tem itens com correção automática.</p>
+                <p className="mt-3 text-sm text-tinta-suave">{t.semItens}</p>
               ) : (
                 <ol className="mt-4 space-y-4">
                   {itens.map((item, n) => {
@@ -152,17 +161,17 @@ export default async function AulaAoVivo({ params, searchParams }: { params: Pro
                           <span className="min-w-0">
                             <span className="mr-2 text-tinta-suave tabular-nums">{n + 1}.</span>
                             <span className="font-semibold">{item.texto}</span>
-                            {alerta && <span className="ml-2 rounded-full bg-erro-fundo px-2 py-0.5 text-xs font-bold text-erro">Vale explicar</span>}
+                            {alerta && <span className="ml-2 rounded-full bg-erro-fundo px-2 py-0.5 text-xs font-bold text-erro">{t.valeExplicar}</span>}
                           </span>
                           <span className="shrink-0 text-sm text-tinta-suave tabular-nums">
-                            {p.responderam ? `${pct}% de ${p.responderam}` : "ninguém ainda"}
+                            {p.responderam ? fmt(t.pctDe, { pct, n: p.responderam }) : t.ninguem}
                           </span>
                         </div>
                         <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-suave" aria-hidden>
                           <div className={`h-full rounded-full ${alerta ? "bg-erro" : "bg-primaria"}`} style={{ width: `${pct}%` }} />
                         </div>
                         {!naTela && p.aindaErrados.length > 0 && (
-                          <p className="mt-1 text-xs text-tinta-suave">Ainda errando: {p.aindaErrados.map((a) => nome.get(a)).join(", ")}</p>
+                          <p className="mt-1 text-xs text-tinta-suave">{fmt(t.aindaErrando, { nomes: p.aindaErrados.map((a) => nome.get(a)).join(", ") })}</p>
                         )}
                       </li>
                     );
@@ -173,9 +182,9 @@ export default async function AulaAoVivo({ params, searchParams }: { params: Pro
 
             {!naTela && (
               <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
-                <h2 className="text-lg font-bold">Alunos</h2>
+                <h2 className="text-lg font-bold">{t.alunosTitulo}</h2>
                 {alunos.length === 0 ? (
-                  <p className="mt-3 text-sm text-tinta-suave">A turma ainda não tem alunos.</p>
+                  <p className="mt-3 text-sm text-tinta-suave">{t.semAlunosTurma}</p>
                 ) : (
                   <ul className="mt-4 divide-y divide-linha">
                     {[...painel.porAluno]
@@ -191,7 +200,7 @@ export default async function AulaAoVivo({ params, searchParams }: { params: Pro
                           </span>
                           <span className="w-20 shrink-0 text-right text-tinta-suave tabular-nums">
                             {a.respondidos}/{itens.length}
-                            <span className="sr-only">{a.ativo ? ", respondendo agora" : ""}</span>
+                            <span className="sr-only">{a.ativo ? t.respondendoSr : ""}</span>
                           </span>
                         </li>
                       ))}

@@ -1,3 +1,4 @@
+import { obterDicionario } from "@/i18n/servidor";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
@@ -21,6 +22,7 @@ export default async function EditarResumo({ params }: { params: Promise<{ id: s
     supabase.from("resumo").select(camposResumo).eq("id", resumoId).eq("turma_id", id).maybeSingle(),
   ]);
   if (!turma || !data) notFound();
+  const t = (await obterDicionario()).professor;
   const resumo = { ...data, mapa: validarMapa(data.mapa) ?? { centro: "", ramos: [] } } as Resumo;
 
   return (
@@ -37,13 +39,13 @@ export default async function EditarResumo({ params }: { params: Promise<{ id: s
             temMapa={!!(resumo.mapa.centro || resumo.mapa.ramos.length)}
           />
         </div>
-        <h1 className="mt-3 mb-6 text-3xl font-extrabold tracking-tight">Editar resumo</h1>
+        <h1 className="mt-3 mb-6 text-3xl font-extrabold tracking-tight">{t.editarResumo}</h1>
         <EditorResumo salvar={salvarResumo} ocultos={{ turma_id: turma.id }} aulas={aulas} resumo={resumo} publicacao />
         <BotaoExcluir
           acao={apagarResumo}
           campos={{ id: resumo.id, turma_id: turma.id }}
-          rotulo="Excluir resumo"
-          pergunta="Excluir este resumo e o mapa mental dele? Os alunos deixam de vê-lo. Não dá para desfazer."
+          rotulo={t.excluirResumoBotao}
+          pergunta={t.excluirResumoPergunta}
           className="mt-8 border-t border-linha pt-6"
         />
       </main>

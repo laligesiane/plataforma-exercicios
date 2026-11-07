@@ -1,15 +1,18 @@
 "use client";
 
+import { useDicionario } from "@/i18n/cliente";
 import { useActionState } from "react";
 import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, campo, rotulo } from "@/components/ui/estilos";
-import { diasDaSemana, type Horario } from "@/lib/agenda";
+import type { Horario } from "@/lib/agenda";
 import { salvarHorario } from "../../actions";
 
 /** Sem `horario`: adiciona um novo. Com `horario`: edita aquele. */
 export function FormularioHorario({ turmaId, horario }: { turmaId: string; horario?: Horario & { id: string } }) {
   const [estado, acao, enviando] = useActionState(salvarHorario, null);
   const sufixo = horario?.id ?? "novo";
+  const d = useDicionario();
+  const t = d.professor;
 
   return (
     <form action={acao} className="space-y-4">
@@ -18,10 +21,10 @@ export function FormularioHorario({ turmaId, horario }: { turmaId: string; horar
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor={`dia-${sufixo}`} className={rotulo}>
-            Dia
+            {t.dia}
           </label>
           <select id={`dia-${sufixo}`} name="dia_semana" defaultValue={String(horario?.dia_semana ?? 1)} className={campo}>
-            {diasDaSemana.map((dia, i) => (
+            {d.datas.dias.map((dia, i) => (
               <option key={dia} value={i}>
                 {dia}
               </option>
@@ -30,7 +33,7 @@ export function FormularioHorario({ turmaId, horario }: { turmaId: string; horar
         </div>
         <div>
           <label htmlFor={`inicio-${sufixo}`} className={rotulo}>
-            Começa às
+            {t.comecaAs}
           </label>
           <input
             id={`inicio-${sufixo}`}
@@ -43,7 +46,7 @@ export function FormularioHorario({ turmaId, horario }: { turmaId: string; horar
         </div>
         <div>
           <label htmlFor={`duracao-${sufixo}`} className={rotulo}>
-            Duração (min)
+            {t.duracaoMin}
           </label>
           <input
             id={`duracao-${sufixo}`}
@@ -60,7 +63,7 @@ export function FormularioHorario({ turmaId, horario }: { turmaId: string; horar
       </div>
       <Mensagem estado={estado} />
       <button type="submit" disabled={enviando} className={botaoPrimario}>
-        {enviando ? "Salvando..." : horario ? "Salvar alterações" : "Adicionar horário"}
+        {enviando ? d.comum.salvando : horario ? t.salvarAlteracoes : t.adicionarHorario}
       </button>
     </form>
   );

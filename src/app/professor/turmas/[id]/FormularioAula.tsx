@@ -1,5 +1,6 @@
 "use client";
 
+import { useDicionario } from "@/i18n/cliente";
 import { CampoData } from "@/components/ui/CampoData";
 import { useActionState, useEffect, useRef } from "react";
 import { Mensagem } from "@/components/ui/Mensagem";
@@ -12,6 +13,8 @@ export function FormularioAula({ turmaId, hoje, aula }: { turmaId: string; hoje:
   const [estado, acao, enviando] = useActionState(salvarAula, null);
   const formulario = useRef<HTMLFormElement>(null);
   const s = aula?.id ?? "nova";
+  const d = useDicionario();
+  const t = d.professor;
 
   useEffect(() => {
     if (estado?.sucesso && !aula) formulario.current?.reset();
@@ -24,27 +27,27 @@ export function FormularioAula({ turmaId, hoje, aula }: { turmaId: string; hoje:
       <div className="grid gap-4 sm:grid-cols-[10rem_1fr]">
         <div>
           <label htmlFor={`data-${s}`} className={rotulo}>
-            Data
+            {t.data}
           </label>
           <CampoData id={`data-${s}`} name="data" required defaultValue={aula?.data ?? hoje} />
         </div>
         <div>
           <label htmlFor={`titulo-${s}`} className={rotulo}>
-            Tema da aula <span className="font-normal text-tinta-suave">(opcional)</span>
+            {t.temaAula} <span className="font-normal text-tinta-suave">{d.comum.opcional}</span>
           </label>
           <input
             id={`titulo-${s}`}
             name="titulo"
             maxLength={200}
             defaultValue={aula?.titulo}
-            placeholder="Ex.: Frações equivalentes"
+            placeholder={t.temaExemplo}
             className={campo}
           />
         </div>
       </div>
       <div>
         <label htmlFor={`resumo-${s}`} className={rotulo}>
-          O que foi visto
+          {t.visto}
         </label>
         <textarea
           id={`resumo-${s}`}
@@ -52,14 +55,14 @@ export function FormularioAula({ turmaId, hoje, aula }: { turmaId: string; hoje:
           rows={4}
           maxLength={5000}
           defaultValue={aula?.resumo}
-          placeholder="Os pontos principais, um por linha."
+          placeholder={t.vistoExemplo}
           className={campo}
         />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor={`passos-${s}`} className={rotulo}>
-            Para a próxima aula
+            {t.proxima}
           </label>
           <textarea
             id={`passos-${s}`}
@@ -67,13 +70,13 @@ export function FormularioAula({ turmaId, hoje, aula }: { turmaId: string; hoje:
             rows={3}
             maxLength={3000}
             defaultValue={aula?.proximos_passos}
-            placeholder="O que retomar ou começar."
+            placeholder={t.proximaExemplo}
             className={campo}
           />
         </div>
         <div>
           <label htmlFor={`tarefa-${s}`} className={rotulo}>
-            Para casa
+            {t.casa}
           </label>
           <textarea
             id={`tarefa-${s}`}
@@ -81,14 +84,14 @@ export function FormularioAula({ turmaId, hoje, aula }: { turmaId: string; hoje:
             rows={3}
             maxLength={3000}
             defaultValue={aula?.tarefa}
-            placeholder="Tarefa ou atividade para fazer."
+            placeholder={t.casaExemplo}
             className={campo}
           />
         </div>
       </div>
       <Mensagem estado={estado} />
       <button type="submit" disabled={enviando} className={botaoPrimario}>
-        {enviando ? "Salvando..." : aula ? "Salvar alterações" : "Registrar aula"}
+        {enviando ? d.comum.salvando : aula ? t.salvarAlteracoes : t.registrarAula}
       </button>
     </form>
   );

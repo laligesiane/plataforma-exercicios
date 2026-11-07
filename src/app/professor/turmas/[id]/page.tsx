@@ -1,3 +1,5 @@
+import { LANG_HTML, fmt } from "@/i18n/config";
+import { obterDicionario, obterIdioma } from "@/i18n/servidor";
 import Link from "next/link";
 import { Icone } from "@/components/jogos/Icones";
 import { notFound } from "next/navigation";
@@ -31,6 +33,9 @@ type Aluno = { id: string; nome: string | null; email: string };
 export default async function PaginaTurma({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const perfil = await exigirPapel("professor");
+  const [d, idioma] = await Promise.all([obterDicionario(), obterIdioma()]);
+  const t = d.professor;
+  const locale = LANG_HTML[idioma];
   const supabase = await criarClienteServidor();
 
   const [
@@ -86,11 +91,11 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
       <Cabecalho />
       <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
         <Link href="/professor" className="text-sm font-bold text-primaria hover:underline">
-          ← Minhas turmas
+          ← {t.minhasTurmas}
         </Link>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight">{turma.nome}</h1>
         <p className="mt-2 text-tinta-suave">
-          {descreverTurma(turma)}
+          {descreverTurma(turma, d.linguas, idioma)}
         </p>
 
         <Link
@@ -98,8 +103,8 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
           className="mt-5 flex items-center justify-between gap-4 rounded-2xl border-2 border-primaria p-4 transition-colors hover:bg-primaria-suave"
         >
           <span>
-            <span className="block font-extrabold">Acompanhamento da turma</span>
-            <span className="block text-sm text-tinta-suave">Quem está em dia, quem parou e o que a turma mais erra.</span>
+            <span className="block font-extrabold">{t.acompanhamento}</span>
+            <span className="block text-sm text-tinta-suave">{t.acompanhamentoTexto}</span>
           </span>
           <span aria-hidden className="shrink-0 text-xl font-bold text-primaria">→</span>
         </Link>
@@ -108,8 +113,8 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
           className="mt-3 flex items-center justify-between gap-4 rounded-2xl border border-linha p-4 transition-colors hover:border-primaria"
         >
           <span>
-            <span className="block font-extrabold">Aula ao vivo</span>
-            <span className="block text-sm text-tinta-suave">Durante a aula, veja a turma respondendo e onde estão errando, na hora.</span>
+            <span className="block font-extrabold">{t.aoVivo}</span>
+            <span className="block text-sm text-tinta-suave">{t.aoVivoTexto}</span>
           </span>
           <span aria-hidden className="shrink-0 text-xl font-bold text-primaria">→</span>
         </Link>
@@ -117,9 +122,9 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
         <PedidosAula pedidos={(pedidosDb ?? []) as unknown as PedidoDaTurma[]} turmaId={turma.id} />
 
         <section className="mt-8 rounded-2xl border border-linha p-5 sm:p-6">
-          <h2 className="text-lg font-bold">Dias e horários das aulas</h2>
+          <h2 className="text-lg font-bold">{t.horarios}</h2>
           <p className="mt-1 mb-4 text-sm text-tinta-suave">
-            Os alunos veem os horários e podem colocar as aulas no Google Agenda deles.
+            {t.horariosTexto}
           </p>
           <div className="space-y-5">
             <HorariosTurma
@@ -140,25 +145,25 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
         </section>
 
         <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
-          <h2 className="text-lg font-bold">Calendário da turma</h2>
+          <h2 className="text-lg font-bold">{t.calendario}</h2>
           <p className="mt-1 mb-4 text-sm text-tinta-suave">
-            Provas, entregas, feriados e férias. Os alunos veem na agenda deles e no Google Agenda.
+            {t.calendarioTexto}
           </p>
           {proximasDatas.length > 0 && (
             <ul className="mb-4 divide-y divide-linha rounded-xl border border-linha">
-              {proximasDatas.map((d) => (
-                <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
+              {proximasDatas.map((dt) => (
+                <li key={dt.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3">
                   <span>
-                    <span className="block font-semibold">{d.titulo}</span>
+                    <span className="block font-semibold">{dt.titulo}</span>
                     <span className="text-sm text-tinta-suave">
-                      {rotuloTipoImportado[d.tipo]} · {quandoTexto(d)}
+                      {rotuloTipoImportado[dt.tipo]} · {quandoTexto(dt)}
                     </span>
                   </span>
                   <BotaoExcluir
                     acao={apagarDataTurma}
-                    campos={{ id: d.id, turma_id: turma.id }}
-                    rotulo="Apagar"
-                    pergunta={`Apagar "${d.titulo}" do calendário da turma?`}
+                    campos={{ id: dt.id, turma_id: turma.id }}
+                    rotulo={t.apagar}
+                    pergunta={fmt(t.apagarData, { titulo: dt.titulo })}
                     discreto
                   />
                 </li>
@@ -166,7 +171,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
             </ul>
           )}
           <details className="rounded-xl bg-suave p-4" open={datasTurma.length === 0}>
-            <summary className="cursor-pointer font-bold text-primaria">Importar calendário acadêmico</summary>
+            <summary className="cursor-pointer font-bold text-primaria">{t.importarCalendario}</summary>
             <div className="mt-4">
               <ImportarCalendario
                 hoje={hoje}
@@ -179,17 +184,17 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
         </section>
 
         <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
-          <h2 className="text-lg font-bold">Aulas</h2>
+          <h2 className="text-lg font-bold">{t.aulas}</h2>
           <p className="mt-1 mb-4 text-sm text-tinta-suave">
-            Registre o que foi visto em cada aula. Os alunos veem o resumo, o que fica para a próxima e a tarefa de casa.
+            {t.aulasTexto}
           </p>
           {ultima && (
             <div className="mb-5">
-              <CartaoAula aula={ultima} destaque="Última aula" resumos={resumosDaAula(ultima.id)} />
+              <CartaoAula aula={ultima} destaque={t.ultimaAula} resumos={resumosDaAula(ultima.id)} />
             </div>
           )}
           <details className="rounded-xl bg-suave p-4" open={aulas.length === 0}>
-            <summary className="cursor-pointer font-bold text-primaria">Registrar aula</summary>
+            <summary className="cursor-pointer font-bold text-primaria">{t.registrarAula}</summary>
             <div className="mt-4">
               <FormularioAula turmaId={turma.id} hoje={hoje} />
             </div>
@@ -200,8 +205,8 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                 <li key={a.id} className="py-3">
                   <details>
                     <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-x-4">
-                      <span className="font-semibold">{tituloAula(a)}</span>
-                      <span className="text-sm text-tinta-suave">{formatarData(a.data)}</span>
+                      <span className="font-semibold">{tituloAula(a, d.datas, locale)}</span>
+                      <span className="text-sm text-tinta-suave">{formatarData(a.data, locale)}</span>
                     </summary>
                     <div className="mt-3 space-y-3">
                       <CartaoAula aula={a} resumos={resumosDaAula(a.id)} />
@@ -209,11 +214,11 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                         href={`/professor/turmas/${turma.id}/resumos/novo?aula=${a.id}`}
                         className="inline-block text-sm font-bold text-primaria hover:underline"
                       >
-                        + Resumo ou mapa mental desta aula
+                        {t.resumoDaAula}
                       </Link>
                       <details className="rounded-xl bg-suave p-4">
                         <summary className="cursor-pointer text-sm font-bold text-tinta-suave hover:text-tinta">
-                          Editar
+                          {t.editar}
                         </summary>
                         <div className="mt-4">
                           <FormularioAula
@@ -228,7 +233,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                         <input type="hidden" name="id" value={a.id} />
                         <input type="hidden" name="turma_id" value={turma.id} />
                         <button type="submit" className="text-sm font-bold text-tinta-suave hover:text-erro">
-                          Apagar aula
+                          {t.apagarAula}
                         </button>
                       </form>
                     </div>
@@ -241,12 +246,12 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
 
         <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-bold">Resumos e mapas mentais</h2>
+            <h2 className="text-lg font-bold">{t.resumosMapas}</h2>
             <Link
               href={`/professor/turmas/${turma.id}/resumos/novo`}
               className="text-sm font-bold text-primaria hover:underline"
             >
-              + Novo resumo
+              {t.novoResumo}
             </Link>
           </div>
           {resumos.length > 0 ? (
@@ -263,25 +268,25 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                         {tituloResumo(r)}
                       </Link>
                       {r.publicado === false && (
-                        <span className="rounded-full bg-suave px-2.5 py-0.5 text-xs font-bold text-tinta-suave">Rascunho</span>
+                        <span className="rounded-full bg-suave px-2.5 py-0.5 text-xs font-bold text-tinta-suave">{t.rascunho}</span>
                       )}
                       {r.publicado !== false && r.publico && (
                         <Link
                           href={`/resumos/${r.id}`}
-                          title="Público: qualquer pessoa vê"
+                          title={t.publicoTitulo}
                           className="inline-flex items-center gap-1 rounded-full bg-primaria-suave px-2.5 py-0.5 text-xs font-bold text-primaria hover:underline"
                         >
                           <Icone nome="globo" className="size-3.5" />
-                          Público
+                          {t.publico}
                         </Link>
                       )}
                     </span>
                     <span className="flex items-baseline gap-4 text-sm text-tinta-suave">
-                      {aula ? tituloAula(aula) : "Sem aula específica"}
+                      {aula ? tituloAula(aula, d.datas, locale) : d.editorResumo.semAula}
                       <BotaoExcluir
                         acao={apagarResumo}
                         campos={{ id: r.id, turma_id: turma.id }}
-                        pergunta={`Excluir o resumo "${tituloResumo(r)}"? Os alunos deixam de vê-lo. Não dá para desfazer.`}
+                        pergunta={fmt(t.excluirResumo, { titulo: tituloResumo(r) })}
                         discreto
                       />
                     </span>
@@ -291,16 +296,16 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
             </ul>
           ) : (
             <p className="mt-2 text-sm text-tinta-suave">
-              Monte um mapa mental ou um resumo para os alunos revisarem o conteúdo.
+              {t.semResumos}
             </p>
           )}
         </section>
 
         <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
-          <h2 className="mb-4 text-lg font-bold">Entrar com código</h2>
+          <h2 className="mb-4 text-lg font-bold">{t.entrarCodigo}</h2>
           {cheia ? (
             <p className="rounded-xl bg-suave px-3.5 py-2.5 text-sm text-tinta-suave">
-              A turma chegou ao limite de {limiteAlunos} alunos do seu plano.
+              {fmt(t.limiteAlunos, { n: limiteAlunos ?? "" })}
             </p>
           ) : (
             <CodigoTurma turmaId={turma.id} codigo={turma.codigo} />
@@ -308,10 +313,10 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
         </section>
 
         <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
-          <h2 className="mb-4 text-lg font-bold">Convidar aluno por e-mail</h2>
+          <h2 className="mb-4 text-lg font-bold">{t.convidarEmail}</h2>
           {cheia ? (
             <p className="rounded-xl bg-suave px-3.5 py-2.5 text-sm text-tinta-suave">
-              A turma chegou ao limite de {limiteAlunos} alunos do seu plano.
+              {fmt(t.limiteAlunos, { n: limiteAlunos ?? "" })}
             </p>
           ) : (
             <FormularioConvite turmaId={turma.id} />
@@ -320,9 +325,9 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
 
         <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-bold">Atividades da turma</h2>
+            <h2 className="text-lg font-bold">{t.atividadesTurma}</h2>
             <Link href="/professor/atividades" className="text-sm font-bold text-primaria hover:underline">
-              Todas as atividades
+              {t.todasAtividades}
             </Link>
           </div>
           {atividades.length > 1 && (
@@ -331,12 +336,12 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
               <label className="flex items-start gap-2.5 rounded-xl bg-suave px-3.5 py-3 text-sm">
                 <input type="checkbox" name="trilha" defaultChecked={turma.trilha} className={`${caixaMarcar} mt-0.5`} />
                 <span>
-                  <strong className="font-bold">Trilha em ordem.</strong>{" "}
-                  <span className="text-tinta-suave">A próxima atividade só abre para o aluno depois que ele envia a anterior.</span>
+                  <strong className="font-bold">{t.trilha}</strong>{" "}
+                  <span className="text-tinta-suave">{t.trilhaTexto}</span>
                 </span>
               </label>
               <button type="submit" className="mt-2 text-sm font-bold text-primaria hover:underline">
-                Salvar
+                {t.salvar}
               </button>
             </form>
           )}
@@ -351,7 +356,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                     </Link>
                   </span>
                   <span className="flex items-center gap-2 text-sm text-tinta-suave">
-                    {etiquetasDaAtividade(a)[0]} · {a.publicada ? "Publicada" : "Rascunho"}
+                    {etiquetasDaAtividade(a)[0]} · {a.publicada ? t.publicada : t.rascunho}
                     {atividades.length > 1 &&
                       (["subir", "descer"] as const).map((direcao) => (
                         <form key={direcao} action={moverNaTrilha}>
@@ -361,7 +366,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                           <button
                             type="submit"
                             disabled={direcao === "subir" ? i === 0 : i === atividades.length - 1}
-                            aria-label={`${direcao === "subir" ? "Subir" : "Descer"} ${a.titulo}`}
+                            aria-label={fmt(direcao === "subir" ? t.subir : t.descer, { titulo: a.titulo })}
                             className={botaoIcone}
                           >
                             {direcao === "subir" ? "↑" : "↓"}
@@ -374,29 +379,29 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
             </ol>
           ) : (
             <p className="mt-2 text-sm text-tinta-suave">
-              Nenhuma atividade ainda. Crie uma em Atividades e marque esta turma.
+              {t.semAtividades}
             </p>
           )}
         </section>
 
         <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
           <h2 className="text-lg font-bold">
-            Alunos{" "}
+            {t.alunosTitulo}{" "}
             <span className="font-semibold text-tinta-suave tabular-nums">
-              ({limiteAlunos != null ? `${alunos.length} de ${limiteAlunos}` : alunos.length})
+              ({limiteAlunos != null ? fmt(t.deN, { n: alunos.length, total: limiteAlunos }) : alunos.length})
             </span>
           </h2>
           {alunos.length > 0 ? (
             <ul className="mt-3 divide-y divide-linha">
               {alunos.map((aluno) => (
                 <li key={aluno.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
-                  <span className="font-semibold">{aluno.nome ?? "Sem nome"}</span>
+                  <span className="font-semibold">{aluno.nome ?? t.semNome}</span>
                   <span className="min-w-0 text-sm break-all text-tinta-suave">{aluno.email}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-tinta-suave">Nenhum aluno ainda. Os convidados aparecem aqui.</p>
+            <p className="mt-2 text-sm text-tinta-suave">{t.semAlunos}</p>
           )}
         </section>
       </main>
