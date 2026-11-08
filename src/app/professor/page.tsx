@@ -1,3 +1,5 @@
+import { fmt } from "@/i18n/config";
+import { obterDicionario, obterIdioma } from "@/i18n/servidor";
 import Link from "next/link";
 import { AssinarAgenda } from "@/components/AssinarAgenda";
 import { Cabecalho } from "@/components/Cabecalho";
@@ -9,6 +11,8 @@ import { FormularioTurma } from "./FormularioTurma";
 
 export default async function PainelProfessor() {
   const perfil = await exigirPapel("professor");
+  const [d, idioma] = await Promise.all([obterDicionario(), obterIdioma()]);
+  const t = d.professor;
   const supabase = await criarClienteServidor();
 
   const [{ data: plano }, { data: turmas }, { data: pedidos }] = await Promise.all([
@@ -30,14 +34,12 @@ export default async function PainelProfessor() {
     <>
       <Cabecalho />
       <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
-        <h1 className="text-3xl font-extrabold tracking-tight">Olá{perfil.nome ? `, ${perfil.nome}` : ""}!</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{perfil.nome ? fmt(t.olaNome, { nome: perfil.nome }) : t.ola}</h1>
         {LIMITES_LIGADOS && plano && maxTurmas != null && (
           <p className="mt-2 text-tinta-suave">
-            Plano <strong className="text-tinta">{plano.nome}</strong>:{" "}
-            <span className="tabular-nums">
-              {totalTurmas} de {maxTurmas} {maxTurmas === 1 ? "turma" : "turmas"}
-            </span>
-            , até {plano.max_alunos_por_turma} alunos e {plano.max_atividades_por_turma} atividades por turma.
+            {t.plano} <strong className="text-tinta">{plano.nome}</strong>:{" "}
+            <span className="tabular-nums">{fmt(t.planoTurmas, { n: totalTurmas, max: maxTurmas })}</span>
+            {fmt(t.planoLimites, { alunos: plano.max_alunos_por_turma ?? "", atividades: plano.max_atividades_por_turma ?? "" })}
           </p>
         )}
 
@@ -46,8 +48,8 @@ export default async function PainelProfessor() {
           className="mt-6 flex items-center justify-between gap-4 rounded-2xl bg-primaria-suave p-5 transition-opacity hover:opacity-90"
         >
           <span>
-            <span className="block font-bold text-primaria">Atividades</span>
-            <span className="mt-0.5 block text-sm">Crie aulas com explicação e exercícios corrigidos na hora.</span>
+            <span className="block font-bold text-primaria">{t.atividades}</span>
+            <span className="mt-0.5 block text-sm">{t.atividadesTexto}</span>
           </span>
           <span aria-hidden className="text-xl font-bold text-primaria">→</span>
         </Link>
@@ -57,7 +59,7 @@ export default async function PainelProfessor() {
         </div>
 
         <section className="mt-8 space-y-3">
-          <h2 className="text-lg font-bold">Suas turmas</h2>
+          <h2 className="text-lg font-bold">{t.suasTurmas}</h2>
           {turmas && turmas.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {turmas.map((turma) => (
@@ -68,14 +70,14 @@ export default async function PainelProfessor() {
                   >
                     <span className="block font-bold">{turma.nome}</span>
                     <span className="mt-1 block text-sm text-tinta-suave">
-                      {descreverTurma(turma)}
+                      {descreverTurma(turma, d.linguas, idioma)}
                     </span>
                     <span className="mt-3 inline-block rounded-full bg-primaria-suave px-3 py-1 text-xs font-bold text-primaria tabular-nums">
-                      {turma.turma_aluno[0]?.count ?? 0} alunos
+                      {fmt(t.alunos, { n: turma.turma_aluno[0]?.count ?? 0 })}
                     </span>
                     {(pedidosPorTurma.get(turma.id) ?? 0) > 0 && (
                       <span className="mt-3 ml-2 inline-block rounded-full bg-tinta px-3 py-1 text-xs font-bold text-fundo tabular-nums">
-                        {pedidosPorTurma.get(turma.id)} {pedidosPorTurma.get(turma.id) === 1 ? "pedido de aula" : "pedidos de aula"}
+                        {pedidosPorTurma.get(turma.id) === 1 ? t.pedido1 : fmt(t.pedidosN, { n: pedidosPorTurma.get(turma.id) ?? 0 })}
                       </span>
                     )}
                   </Link>
@@ -83,17 +85,17 @@ export default async function PainelProfessor() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-tinta-suave">Você ainda não tem turmas. Crie a primeira abaixo.</p>
+            <p className="text-sm text-tinta-suave">{t.semTurmas}</p>
           )}
         </section>
 
         <section className="mt-8 rounded-2xl border border-linha p-5 sm:p-6">
-          <h2 className="mb-4 text-lg font-bold">Nova turma</h2>
+          <h2 className="mb-4 text-lg font-bold">{t.novaTurma}</h2>
           {podeCriar ? (
             <FormularioTurma />
           ) : (
             <p className="rounded-xl bg-suave px-3.5 py-2.5 text-sm text-tinta-suave">
-              Você já usa todas as turmas do plano {plano?.nome}. Planos com mais turmas chegam em breve.
+              {fmt(t.limiteTurmas, { plano: plano?.nome ?? "" })}
             </p>
           )}
         </section>

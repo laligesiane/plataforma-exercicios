@@ -13,8 +13,14 @@ export function ehIdioma(valor: string): valor is Idioma {
   return valor in idiomas;
 }
 
-export function nomeIdioma(codigo: string) {
-  return ehIdioma(codigo) ? idiomas[codigo] : codigo;
+/** Nome do idioma; `nomes` traz os nomes no idioma do site (padrão: português). */
+export function nomeIdioma(codigo: string, nomes: Record<Idioma, string> = idiomas) {
+  return ehIdioma(codigo) ? nomes[codigo] : codigo;
+}
+
+/** Nome de idioma no meio da frase: minúsculo em português e espanhol, maiúsculo em inglês. */
+export function idiomaNaFrase(nome: string, idiomaDoSite: string) {
+  return idiomaDoSite === "en" ? nome : nome.toLowerCase();
 }
 
 const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();

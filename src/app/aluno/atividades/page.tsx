@@ -144,7 +144,7 @@ export default async function AtividadesDoAluno({ searchParams }: { searchParams
         return (
           <section key={turma.id} className="mt-8">
             <h2 className="text-lg font-bold">{turma.nome}</h2>
-            <p className="text-sm text-tinta-suave">{descreverTurma(turma)}</p>
+            <p className="text-sm text-tinta-suave">{descreverTurma(turma, d.linguas, idioma)}</p>
             <div className="mt-3">
               <HorariosTurma horarios={horariosPorTurma.get(turma.id) ?? []} nomeTurma={turma.nome} />
             </div>

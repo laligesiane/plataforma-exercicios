@@ -1,43 +1,45 @@
 "use client";
 
+import { useDicionario } from "@/i18n/cliente";
 import { useActionState, useState } from "react";
 import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, campo, rotulo } from "@/components/ui/estilos";
-import { idiomaNaMateria, idiomas } from "@/lib/idiomas";
+import { idiomaNaMateria, idiomas, type Idioma } from "@/lib/idiomas";
 import { AvisoMateriaIdioma } from "./AvisoMateriaIdioma";
 import { sugestoesMateria } from "@/lib/turmas";
 import { criarTurma } from "./actions";
-
-const opcoes = Object.entries(idiomas);
 
 export function FormularioTurma() {
   const [estado, acao, enviando] = useActionState(criarTurma, null);
   const [tipo, setTipo] = useState<"idioma" | "materia">("materia");
   const [materia, setMateria] = useState("");
   const [ensinado, setEnsinado] = useState("");
+  const d = useDicionario();
+  const t = d.professor;
+  const opcoes = Object.keys(idiomas).map((c) => [c, d.linguas.nomes[c as Idioma]] as const);
 
   return (
     <form action={acao} className="space-y-4">
       <div>
         <label htmlFor="nome" className={rotulo}>
-          Nome da turma
+          {t.nomeTurma}
         </label>
         <input
           id="nome"
           name="nome"
-          placeholder={tipo === "idioma" ? "Ex.: Espanhol A2 terça à noite" : "Ex.: Matemática 9º ano"}
+          placeholder={tipo === "idioma" ? t.exemploIdioma : t.exemploMateria}
           required
           className={campo}
         />
       </div>
 
       <fieldset>
-        <legend className={rotulo}>O que você ensina nesta turma</legend>
+        <legend className={rotulo}>{t.oQueEnsina}</legend>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ["materia", "Uma matéria"],
-              ["idioma", "Um idioma"],
+              ["materia", t.umaMateria],
+              ["idioma", t.umIdioma],
             ] as const
           ).map(([valor, texto]) => (
             <label
@@ -62,11 +64,11 @@ export function FormularioTurma() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="idioma_ensinado" className={rotulo}>
-              Idioma que você ensina
+              {t.idiomaEnsina}
             </label>
             <select id="idioma_ensinado" name="idioma_ensinado" required value={ensinado} onChange={(e) => setEnsinado(e.target.value)} className={campo}>
               <option value="" disabled>
-                Escolha
+                {t.escolha}
               </option>
               {opcoes.map(([codigo, nome]) => (
                 <option key={codigo} value={codigo}>
@@ -77,11 +79,11 @@ export function FormularioTurma() {
           </div>
           <div>
             <label htmlFor="idioma_instrucao" className={rotulo}>
-              Idioma das explicações
+              {t.idiomaExplicacoes}
             </label>
             <select id="idioma_instrucao" name="idioma_instrucao" required defaultValue="" className={campo}>
               <option value="" disabled>
-                Escolha
+                {t.escolha}
               </option>
               {opcoes.map(([codigo, nome]) => (
                 <option key={codigo} value={codigo}>
@@ -94,7 +96,7 @@ export function FormularioTurma() {
       ) : (
         <div>
           <label htmlFor="materia" className={rotulo}>
-            Matéria
+            {t.materia}
           </label>
           <input
             id="materia"
@@ -102,7 +104,7 @@ export function FormularioTurma() {
             required
             maxLength={80}
             list="sugestoes-materia"
-            placeholder="Ex.: Matemática, Violão, Direito"
+            placeholder={t.materiaExemplo}
             value={materia}
             onChange={(e) => setMateria(e.target.value)}
             className={campo}
@@ -124,7 +126,7 @@ export function FormularioTurma() {
 
       <Mensagem estado={estado} />
       <button type="submit" disabled={enviando} className={botaoPrimario}>
-        {enviando ? "Criando..." : "Criar turma"}
+        {enviando ? d.comum.criando : t.criarTurma}
       </button>
     </form>
   );

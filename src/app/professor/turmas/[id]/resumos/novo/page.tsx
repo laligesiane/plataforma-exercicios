@@ -1,3 +1,4 @@
+import { obterDicionario } from "@/i18n/servidor";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
@@ -21,6 +22,7 @@ export default async function NovoResumo({
   await exigirPapel("professor");
   const { turma, aulas } = await turmaComAulas(id);
   if (!turma) notFound();
+  const t = (await obterDicionario()).professor;
 
   return (
     <>
@@ -29,7 +31,7 @@ export default async function NovoResumo({
         <Link href={`/professor/turmas/${turma.id}`} className="text-sm font-bold text-primaria hover:underline">
           ← {turma.nome}
         </Link>
-        <h1 className="mt-3 mb-6 text-3xl font-extrabold tracking-tight">Novo resumo</h1>
+        <h1 className="mt-3 mb-6 text-3xl font-extrabold tracking-tight">{t.novoResumoTitulo}</h1>
         <EditorResumo salvar={salvarResumo} ocultos={{ turma_id: turma.id }} aulas={aulas} aulaInicial={aula} comIa={iaConfigurada()} publicacao />
       </main>
     </>
