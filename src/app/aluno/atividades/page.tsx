@@ -191,7 +191,7 @@ export default async function AtividadesDoAluno({ searchParams }: { searchParams
                           {turma.trilha ? `${i + 1}. ` : ""}
                           {a.titulo}
                         </span>
-                        <span className="mt-1 block text-sm text-tinta-suave">{etiquetasDaAtividade(a).join(" · ")}</span>
+                        <span className="mt-1 block text-sm text-tinta-suave">{etiquetasDaAtividade(a, d.rotulos, d.linguas.nomes).join(" · ")}</span>
                         <span
                           className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${feitos > 0 ? "bg-suave text-tinta-suave" : "bg-primaria-suave text-primaria"}`}
                         >

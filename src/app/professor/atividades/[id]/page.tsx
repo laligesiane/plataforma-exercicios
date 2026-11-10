@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
+import { obterDicionario } from "@/i18n/servidor";
 import { carregarAtividade } from "@/lib/atividades/carregar";
 import { ehUuid } from "@/lib/atividades/modelo";
 import { exigirPapel } from "@/lib/perfil";
@@ -26,6 +27,7 @@ export default async function PaginaEditor({
   if (!carregada || carregada.atividade.professor_id !== professor.id) notFound();
 
   const { atividade } = carregada;
+  const d = await obterDicionario();
 
   return (
     <>
@@ -33,7 +35,7 @@ export default async function PaginaEditor({
       <main className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
         {copia && (
           <p role="status" className="mb-4 rounded-xl bg-primaria-suave px-3.5 py-2.5 text-sm">
-            Esta é uma cópia em rascunho, só sua. Ajuste o que quiser, marque as turmas e publique.
+            {d.editorAtividade.copia}
           </p>
         )}
         <EditorAtividade

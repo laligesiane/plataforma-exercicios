@@ -6,8 +6,9 @@ import { etiquetasDaAtividade, type Atividade } from "@/lib/atividades/modelo";
 type Dados = Pick<Atividade, "titulo" | "nivel" | "categoria" | "materia" | "idioma_ensinado" | "explicacao">;
 
 export function CabecalhoAtividade({ atividade }: { atividade: Dados }) {
-  const tx = useDicionario().exercicio;
-  const [primeira, ...resto] = etiquetasDaAtividade(atividade);
+  const d = useDicionario();
+  const tx = d.exercicio;
+  const [primeira, ...resto] = etiquetasDaAtividade(atividade, d.rotulos, d.linguas.nomes);
   return (
     <>
       <div className="flex flex-wrap gap-2 text-xs font-bold">

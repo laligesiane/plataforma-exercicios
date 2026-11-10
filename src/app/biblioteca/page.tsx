@@ -21,7 +21,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
   const { busca, materia, nivel, tema } = lerFiltros(await searchParams);
 
   const supabase = await criarClienteServidor();
-  const [perfil, idioma] = await Promise.all([obterPerfil(), obterIdioma()]);
+  const [perfil, idioma, d] = await Promise.all([obterPerfil(), obterIdioma(), obterDicionario()]);
   let consulta = supabase
     .from("atividade")
     .select("id, titulo, nivel, categoria, materia, idioma_ensinado, etapa, temas, professor_id, exercicio(count)")
@@ -146,7 +146,8 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
                     {a.titulo}
                   </Link>
                   <p className="mt-1 text-sm text-tinta-suave">
-                    {etiquetasDaAtividade(a).join(" · ")} · {total} {total === 1 ? "exercício" : "exercícios"}
+                    {etiquetasDaAtividade(a, d.rotulos, d.linguas.nomes).join(" · ")} ·{" "}
+                    {total === 1 ? d.editorAtividade.exercicio1 : fmt(d.editorAtividade.exerciciosN, { n: total })}
                   </p>
                   {(a.temas ?? []).length > 0 && (
                     <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Temas">
@@ -186,7 +187,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
             <p className="mt-1 text-sm text-tinta-suave">
               {busca || materia || nivel || tema ? "Tente outros filtros." : "Quando os professores marcarem atividades como públicas, elas aparecem aqui."}
             </p>
-            <p className="mt-2 text-sm text-tinta-suave">{fmt((await obterDicionario()).biblioteca.soIdioma, { idioma: NOME_NATIVO[idioma] })}</p>
+            <p className="mt-2 text-sm text-tinta-suave">{fmt(d.biblioteca.soIdioma, { idioma: NOME_NATIVO[idioma] })}</p>
           </div>
         )}
       </main>

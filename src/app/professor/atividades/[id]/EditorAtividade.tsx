@@ -1,5 +1,7 @@
 "use client";
 
+import { fmt } from "@/i18n/config";
+import { useDicionario } from "@/i18n/cliente";
 import { CampoData } from "@/components/ui/CampoData";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
@@ -7,8 +9,6 @@ import { AulaAtividade } from "@/components/exercicios/AulaAtividade";
 import { CabecalhoAtividade } from "@/components/exercicios/CabecalhoAtividade";
 import { botaoIcone, botaoPrimario, botaoSecundario, botaoTexto, caixaMarcar, campo, rotulo } from "@/components/ui/estilos";
 import {
-  categorias,
-  etapas,
   LIMITE_TEMAS,
   limparExercicio,
   niveis,
@@ -23,7 +23,6 @@ import {
   normalizarTemas,
   ehLinkKahoot,
   problemasDaAtividade,
-  tiposExercicio,
   type Atividade,
   type Categoria,
   type Etapa,
@@ -87,6 +86,8 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
   const atual = paraSalvar(atividade, tipo);
   // O texto do campo fica como o professor digitou; os temas valem a partir dele.
   const [temasTexto, setTemasTexto] = useState((inicial.temas ?? []).join(", "));
+  const d = useDicionario();
+  const t = d.editorAtividade;
 
   useEffect(() => {
     if (!alterado) return;
@@ -122,7 +123,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
       try {
         r = await salvarAtividade({ atividade: dados, exercicios, turmas: turmasMarcadas });
       } catch {
-        r = { ok: false, erro: "Sem conexão com o servidor. Suas alterações continuam aqui; tente salvar de novo." };
+        r = { ok: false, erro: t.semConexao };
       }
       setResultado(r);
       if (r.ok) {
@@ -141,7 +142,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
     <div className="pb-28">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href="/professor/atividades" className="text-sm font-bold text-primaria hover:underline">
-          ← Atividades
+          ← {t.voltar}
         </Link>
         <div className="flex rounded-full bg-suave p-1 text-sm font-bold" role="tablist">
           {(["editar", "ver"] as const).map((m) => (
@@ -152,7 +153,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
               onClick={() => setModo(m)}
               className={`rounded-full px-4 py-1.5 transition-colors ${modo === m ? "bg-fundo text-tinta shadow-sm" : "text-tinta-suave"}`}
             >
-              {m === "editar" ? "Editar" : "Ver como aluno"}
+              {m === "editar" ? t.editar : t.verComoAluno}
             </button>
           ))}
         </div>
@@ -167,23 +168,23 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
           <section className="space-y-4 rounded-2xl border border-linha p-5 sm:p-6">
             <div>
               <label htmlFor="titulo" className={rotulo}>
-                Título
+                {t.tituloCampo}
               </label>
               <input
                 id="titulo"
                 value={atividade.titulo}
                 onChange={(e) => editarAtividade("titulo", e.target.value)}
-                placeholder={tipo === "materia" ? "Ex.: Ciclo da água" : "Ex.: Hábitos no passado"}
+                placeholder={tipo === "materia" ? t.tituloMateria : t.tituloIdioma}
                 className={`${campo} text-lg font-bold`}
               />
             </div>
             <fieldset>
-              <legend className={rotulo}>O que esta atividade ensina</legend>
+              <legend className={rotulo}>{t.oQueEnsina}</legend>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    ["materia", "Uma matéria"],
-                    ["idioma", "Um idioma"],
+                    ["materia", t.umaMateria],
+                    ["idioma", t.umIdioma],
                   ] as const
                 ).map(([valor, texto]) => (
                   <button
@@ -205,7 +206,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="nivel" className={rotulo}>
-                    Nível do idioma (A1 a C2)
+                    {t.nivel}
                   </label>
                   <select
                     id="nivel"
@@ -220,7 +221,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                 </div>
                 <div>
                   <label htmlFor="categoria" className={rotulo}>
-                    Tema
+                    {t.tema}
                   </label>
                   <select
                     id="categoria"
@@ -228,7 +229,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                     onChange={(e) => editarAtividade("categoria", e.target.value as Categoria)}
                     className={campo}
                   >
-                    {Object.entries(categorias).map(([valor, nome]) => (
+                    {Object.entries(d.rotulos.categorias).map(([valor, nome]) => (
                       <option key={valor} value={valor}>
                         {nome}
                       </option>
@@ -237,7 +238,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                 </div>
                 <div>
                   <label htmlFor="idioma_ensinado" className={rotulo}>
-                    Idioma ensinado
+                    {t.idiomaEnsinado}
                   </label>
                   <select
                     id="idioma_ensinado"
@@ -254,7 +255,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                 </div>
                 <div>
                   <label htmlFor="idioma_instrucao" className={rotulo}>
-                    Idioma das explicações
+                    {t.idiomaExplicacoes}
                   </label>
                   <select
                     id="idioma_instrucao"
@@ -273,7 +274,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
             ) : (
               <div>
                 <label htmlFor="materia" className={rotulo}>
-                  Matéria
+                  {t.materia}
                 </label>
                 <input
                   id="materia"
@@ -281,7 +282,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                   onChange={(e) => editarAtividade("materia", e.target.value)}
                   list="sugestoes-materia"
                   maxLength={60}
-                  placeholder="Ex.: Matemática"
+                  placeholder={t.materiaExemplo}
                   className={campo}
                 />
                 <AvisoMateriaIdioma
@@ -302,7 +303,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="etapa" className={rotulo}>
-                  Etapa de ensino
+                  {t.etapa}
                 </label>
                 <select
                   id="etapa"
@@ -310,8 +311,8 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                   onChange={(e) => editarAtividade("etapa", e.target.value as Etapa | "")}
                   className={campo}
                 >
-                  <option value="">Não informar</option>
-                  {Object.entries(etapas).map(([valor, nome]) => (
+                  <option value="">{t.naoInformar}</option>
+                  {Object.entries(d.rotulos.etapas).map(([valor, nome]) => (
                     <option key={valor} value={valor}>
                       {nome}
                     </option>
@@ -320,7 +321,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
               </div>
               <div>
                 <label htmlFor="temas" className={rotulo}>
-                  Temas
+                  {t.temas}
                 </label>
                 <input
                   id="temas"
@@ -330,25 +331,25 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                     editarAtividade("temas", normalizarTemas(e.target.value));
                   }}
                   maxLength={300}
-                  placeholder="Ex.: frações, porcentagem"
+                  placeholder={t.temasExemplo}
                   aria-describedby="temas-ajuda"
                   className={campo}
                 />
                 <p id="temas-ajuda" className="mt-1 text-xs text-tinta-suave">
-                  Separe por vírgula, até {LIMITE_TEMAS}. Ajudam outros professores a achar a atividade na biblioteca.
+                  {fmt(t.temasAjuda, { n: LIMITE_TEMAS })}
                 </p>
               </div>
             </div>
             <div>
               <label htmlFor="explicacao" className={rotulo}>
-                Explicação do conteúdo
+                {t.explicacao}
               </label>
               <textarea
                 id="explicacao"
                 value={atividade.explicacao}
                 onChange={(e) => editarAtividade("explicacao", e.target.value)}
                 rows={4}
-                placeholder={tipo === "materia" ? "O aluno lê isto antes dos exercícios. Ex.: a água muda de estado e circula entre o mar, o ar e a terra..." : "O aluno lê isto antes dos exercícios. Ex.: usamos o pretérito imperfeito para falar de hábitos no passado..."}
+                placeholder={tipo === "materia" ? t.explicacaoMateria : t.explicacaoIdioma}
                 className={campo}
               />
             </div>
@@ -370,7 +371,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                 mudar();
               }}
               onRemover={() => {
-                if (!confirm(`Apagar o exercício ${i + 1}?`)) return;
+                if (!confirm(fmt(t.apagarExercicio, { n: i + 1 }))) return;
                 setExercicios((lista) => lista.filter((_, j) => j !== i));
                 mudar();
               }}
@@ -378,21 +379,21 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
           ))}
 
           <section className="rounded-2xl border-2 border-dashed border-linha p-5 text-center">
-            <p className="font-bold">Adicionar exercício</p>
+            <p className="font-bold">{t.adicionarExercicio}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              {(Object.entries(tiposExercicio) as [TipoExercicio, string][]).map(([tipo, nome]) => (
+              {(Object.entries(d.rotulos.tipos) as [TipoExercicio, string][]).map(([tipo, nome]) => (
                 <button key={tipo} type="button" onClick={() => adicionarExercicio(tipo)} className={botaoSecundario}>
                   + {nome}
                 </button>
               ))}
             </div>
-            <p className="mt-3 text-xs text-tinta-suave">Imagem, áudio ou vídeo entram dentro de qualquer exercício, no botão &quot;Mídia&quot;.</p>
+            <p className="mt-3 text-xs text-tinta-suave">{t.midiaDica}</p>
           </section>
 
           <section className="space-y-4 rounded-2xl border border-linha p-5 sm:p-6">
-            <h2 className="text-lg font-bold">Quem pode fazer</h2>
+            <h2 className="text-lg font-bold">{t.quemPode}</h2>
             <div>
-              <span className={rotulo}>Turmas</span>
+              <span className={rotulo}>{t.turmas}</span>
               {turmas.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {turmas.map((turma) => {
@@ -419,14 +420,14 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                 </div>
               ) : (
                 <p className="text-sm text-tinta-suave">
-                  Você ainda não tem turmas. <Link href="/professor" className="font-bold text-primaria hover:underline">Criar turma</Link>
+                  {t.semTurmas} <Link href="/professor" className="font-bold text-primaria hover:underline">{t.criarTurma}</Link>
                 </p>
               )}
-              <p className="mt-2 text-xs text-tinta-suave">Os alunos das turmas marcadas veem a atividade e as respostas deles ficam salvas para você.</p>
+              <p className="mt-2 text-xs text-tinta-suave">{t.turmasAjuda}</p>
             </div>
             <div>
               <label htmlFor="prazo" className={rotulo}>
-                Entregar até <span className="font-normal text-tinta-suave">(opcional)</span>
+                {t.prazo} <span className="font-normal text-tinta-suave">{d.comum.opcional}</span>
               </label>
               <div className="flex flex-wrap items-center gap-3">
                 <div className="w-56">
@@ -434,11 +435,11 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                 </div>
                 {atividade.prazo && (
                   <button type="button" onClick={() => editarAtividade("prazo", null)} className={botaoTexto}>
-                    Tirar prazo
+                    {t.tirarPrazo}
                   </button>
                 )}
               </div>
-              <p className="mt-2 text-xs text-tinta-suave">Aparece na lista Para fazer dos alunos e na agenda deles. Não vale nota.</p>
+              <p className="mt-2 text-xs text-tinta-suave">{t.prazoAjuda}</p>
             </div>
             <label className="flex items-start gap-2.5 rounded-xl bg-suave px-3.5 py-3 text-sm">
               <input
@@ -448,13 +449,12 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
                 className={`${caixaMarcar} mt-0.5`}
               />
               <span>
-                <strong className="font-bold">Pública.</strong>{" "}
-                <span className="text-tinta-suave">Qualquer pessoa com o link pode fazer, sem login, e ela aparece na Biblioteca para outros professores copiarem. As respostas de quem não é da turma não são salvas.</span>
+                <strong className="font-bold">{t.publica}</strong> <span className="text-tinta-suave">{t.publicaTexto}</span>
               </span>
             </label>
             {publicadaSalva && atividade.publica && !alterado && (
               <p className="text-sm">
-                Link: <Link href={linkPublico} className="font-bold break-all text-primaria hover:underline">repasa.com.br{linkPublico}</Link>
+                {t.link} <Link href={linkPublico} className="font-bold break-all text-primaria hover:underline">repasa.com.br{linkPublico}</Link>
               </p>
             )}
           </section>
@@ -462,13 +462,13 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
           <form
             action={apagarAtividade}
             onSubmit={(e) => {
-              if (!confirm("Apagar esta atividade? As respostas dos alunos também serão apagadas.")) e.preventDefault();
+              if (!confirm(t.apagarPergunta)) e.preventDefault();
             }}
             className="text-center"
           >
             <input type="hidden" name="id" value={atividade.id} />
             <button type="submit" className="text-sm font-bold text-erro hover:underline">
-              Apagar atividade
+              {t.apagar}
             </button>
           </form>
         </div>
@@ -510,6 +510,18 @@ export function EditorExercicio({
   semMidia?: boolean;
 }) {
   const destinos = conversoes[exercicio.tipo] ?? [];
+  const d = useDicionario();
+  const t = d.editorAtividade;
+  const tipos = d.rotulos.tipos;
+  const rotuloDoItem: Record<TipoExercicio, string> = {
+    lacuna: t.rotuloItem.item,
+    multipla_escolha: t.rotuloItem.item,
+    arrastar: t.rotuloItem.item,
+    classificar: t.rotuloItem.cartao,
+    relacionar: t.rotuloItem.par,
+    producao: t.rotuloItem.proposta,
+    kahoot: t.rotuloItem.item,
+  };
   function moverItem(i: number, d: -1 | 1) {
     onChange({ ...exercicio, itens: mover(exercicio.itens as never[], i, d) } as Exercicio);
   }
@@ -523,37 +535,37 @@ export function EditorExercicio({
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primaria-suave text-sm font-extrabold text-primaria">
           {numero}
         </span>
-        <span className="flex-1 text-sm font-bold text-tinta-suave">{tiposExercicio[exercicio.tipo]}</span>
+        <span className="flex-1 text-sm font-bold text-tinta-suave">{tipos[exercicio.tipo]}</span>
         {destinos.length > 0 && (
           <select
             value=""
-            aria-label="Criar uma cópia deste exercício em outro formato"
-            title="Cria um exercício novo, logo abaixo, com o mesmo conteúdo em outro formato"
+            aria-label={t.copiarAria}
+            title={t.copiarTitulo}
             onChange={(e) => {
               const novo = converterExercicio(exercicio, e.target.value as TipoExercicio);
               if (!novo || novo.itens.length === 0) {
-                alert("Preencha pelo menos um item com pergunta e resposta antes de copiar.");
+                alert(t.copiarVazio);
                 return;
               }
               onCopiar(novo);
             }}
             className="max-w-40 rounded-lg border border-linha bg-fundo px-2 py-1 text-xs font-bold text-tinta-suave"
           >
-            <option value="">Copiar como…</option>
+            <option value="">{t.copiarComo}</option>
             {destinos.map((t) => (
               <option key={t} value={t}>
-                {tiposExercicio[t]}
+                {tipos[t]}
               </option>
             ))}
           </select>
         )}
-        <button type="button" onClick={() => onMover(-1)} disabled={numero === 1} aria-label="Subir exercício" className={botaoIcone}>
+        <button type="button" onClick={() => onMover(-1)} disabled={numero === 1} aria-label={t.subirExercicio} className={botaoIcone}>
           ↑
         </button>
-        <button type="button" onClick={() => onMover(1)} disabled={numero === total} aria-label="Descer exercício" className={botaoIcone}>
+        <button type="button" onClick={() => onMover(1)} disabled={numero === total} aria-label={t.descerExercicio} className={botaoIcone}>
           ↓
         </button>
-        <button type="button" onClick={onRemover} aria-label="Apagar exercício" className={botaoIcone}>
+        <button type="button" onClick={onRemover} aria-label={t.apagarExercicioAria} className={botaoIcone}>
           ✕
         </button>
       </header>
@@ -561,7 +573,7 @@ export function EditorExercicio({
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label htmlFor={`titulo-${exercicio.id}`} className={rotulo}>
-            Título do exercício
+            {t.tituloExercicio}
           </label>
           <input
             id={`titulo-${exercicio.id}`}
@@ -572,7 +584,7 @@ export function EditorExercicio({
         </div>
         <div>
           <label htmlFor={`instrucoes-${exercicio.id}`} className={rotulo}>
-            Instruções
+            {t.instrucoes}
           </label>
           <input
             id={`instrucoes-${exercicio.id}`}
@@ -623,16 +635,6 @@ export function EditorExercicio({
   );
 }
 
-const rotuloDoItem: Record<TipoExercicio, string> = {
-  lacuna: "Item",
-  multipla_escolha: "Item",
-  arrastar: "Item",
-  classificar: "Cartão",
-  relacionar: "Par",
-  producao: "Proposta",
-  kahoot: "Item",
-};
-
 function comItemNovo(e: Exercicio): Exercicio {
   switch (e.tipo) {
     case "lacuna":
@@ -681,12 +683,13 @@ function EditorDoItem({ exercicio, indice, onChange }: { exercicio: Exercicio; i
 /** Partes do exercício que não são itens: palavras extras do banco e colunas. */
 function ExtrasDoExercicio({ exercicio, onChange }: { exercicio: Exercicio; onChange: (e: Exercicio) => void }) {
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   if (exercicio.tipo === "kahoot") {
     const preenchido = exercicio.link.trim() !== "";
     return (
       <div className="mt-5">
         <label htmlFor={`kahoot-${exercicio.id}`} className={rotulo}>
-          Link do Kahoot
+          {t.linkKahoot}
         </label>
         <input
           id={`kahoot-${exercicio.id}`}
@@ -697,11 +700,10 @@ function ExtrasDoExercicio({ exercicio, onChange }: { exercicio: Exercicio; onCh
           className={campo}
         />
         {preenchido && !ehLinkKahoot(exercicio.link) ? (
-          <p className="mt-1 text-sm font-semibold text-erro">Cole um link do Kahoot (kahoot.it ou create.kahoot.it).</p>
+          <p className="mt-1 text-sm font-semibold text-erro">{t.kahootErro}</p>
         ) : (
           <p className="mt-1 text-sm text-tinta-suave">
-            No Kahoot, use &quot;Atribuir&quot; (desafio) para gerar um link que o aluno joga sozinho, ou o link do seu kahoot.
-            O jogo abre numa aba nova.
+            {t.kahootAjuda}
           </p>
         )}
       </div>
@@ -711,12 +713,12 @@ function ExtrasDoExercicio({ exercicio, onChange }: { exercicio: Exercicio; onCh
     return (
       <div className="mt-5">
         <ListaCurta
-          rotuloTexto="Palavras extras no banco"
-          dica="As palavras certas já entram no banco. Acrescente outras para o aluno ter que pensar (opcional)."
+          rotuloTexto={t.palavrasExtras}
+          dica={t.palavrasExtrasDica}
           valores={exercicio.palavrasExtras}
           onChange={(palavrasExtras) => onChange({ ...exercicio, palavrasExtras })}
           exemplo={ex.palavraExtra}
-          textoAdicionar="+ Palavra extra"
+          textoAdicionar={t.palavraExtra}
         />
       </div>
     );
@@ -724,7 +726,7 @@ function ExtrasDoExercicio({ exercicio, onChange }: { exercicio: Exercicio; onCh
   if (exercicio.tipo === "classificar") {
     return (
       <div className="mt-5 rounded-xl bg-suave p-4">
-        <span className={rotulo}>Colunas</span>
+        <span className={rotulo}>{t.colunas}</span>
         <div className="flex flex-wrap gap-2">
           {exercicio.colunas.map((coluna, i) => (
             <div key={coluna.id} className="flex items-center gap-1">
@@ -732,7 +734,7 @@ function ExtrasDoExercicio({ exercicio, onChange }: { exercicio: Exercicio; onCh
                 value={coluna.nome}
                 onChange={(e) => onChange({ ...exercicio, colunas: trocar(exercicio.colunas, i, { ...coluna, nome: e.target.value }) })}
                 placeholder={ex.colunas[i === 0 ? 0 : 1]}
-                aria-label={`Nome da coluna ${i + 1}`}
+                aria-label={fmt(t.nomeColuna, { n: i + 1 })}
                 className="w-40 rounded-xl border-2 border-linha bg-fundo px-3 py-1.5 font-bold outline-none focus:border-primaria"
               />
               <button
@@ -745,7 +747,7 @@ function ExtrasDoExercicio({ exercicio, onChange }: { exercicio: Exercicio; onCh
                     itens: exercicio.itens.map((it) => (it.colunaId === coluna.id ? { ...it, colunaId: "" } : it)),
                   })
                 }
-                aria-label="Remover coluna"
+                aria-label={t.removerColuna}
                 className={botaoIcone}
               >
                 ✕
@@ -759,7 +761,7 @@ function ExtrasDoExercicio({ exercicio, onChange }: { exercicio: Exercicio; onCh
             onClick={() => onChange({ ...exercicio, colunas: [...exercicio.colunas, { id: novoId(), nome: "" }] })}
             className={`${botaoTexto} mt-2`}
           >
-            + Coluna
+            {t.coluna}
           </button>
         )}
       </div>
@@ -769,10 +771,11 @@ function ExtrasDoExercicio({ exercicio, onChange }: { exercicio: Exercicio; onCh
 }
 
 function Previa({ atividade, exercicios }: { atividade: Atividade; exercicios: Exercicio[] }) {
+  const t = useDicionario().editorAtividade;
   return (
     <div>
       <p className="mb-4 rounded-xl bg-aviso-fundo px-3.5 py-2.5 text-sm">
-        Pré-visualização: é assim que o aluno vê. Nada do que você responder aqui é salvo.
+        {t.previa}
       </p>
       <CabecalhoAtividade atividade={atividade} />
       <div className="mt-6">
@@ -802,13 +805,14 @@ function BarraSalvar({
   onDespublicar: () => void;
 }) {
   const [verProblemas, setVerProblemas] = useState(false);
+  const t = useDicionario().editorAtividade;
   const erro = resultado && !resultado.ok ? resultado : null;
   const listaProblemas = erro?.problemas ?? (verProblemas ? problemas : []);
 
-  let estado = publicada ? "Publicada" : "Rascunho";
-  if (salvando) estado = "Salvando...";
-  else if (alterado) estado = "Alterações não salvas";
-  else if (resultado?.ok) estado = publicada ? "Publicada e salva" : "Rascunho salvo";
+  let estado = publicada ? t.publicada : t.rascunho;
+  if (salvando) estado = t.salvando;
+  else if (alterado) estado = t.naoSalvas;
+  else if (resultado?.ok) estado = publicada ? t.publicadaSalva : t.rascunhoSalvo;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-10 border-t border-linha bg-fundo/95 backdrop-blur">
@@ -829,16 +833,16 @@ function BarraSalvar({
           <div className="flex flex-wrap items-center gap-2">
             {publicada ? (
               <button type="button" onClick={onDespublicar} disabled={salvando} className={botaoSecundario}>
-                Voltar a rascunho
+                {t.voltarRascunho}
               </button>
             ) : (
               <button type="button" onClick={onSalvar} disabled={salvando || !alterado} className={botaoSecundario}>
-                Salvar rascunho
+                {t.salvarRascunho}
               </button>
             )}
             {publicada ? (
               <button type="button" onClick={onSalvar} disabled={salvando || !alterado} className={botaoPrimario}>
-                Salvar
+                {t.salvar}
               </button>
             ) : (
               <button
@@ -847,7 +851,7 @@ function BarraSalvar({
                 disabled={salvando}
                 className={botaoPrimario}
               >
-                Publicar
+                {t.publicar}
               </button>
             )}
           </div>
