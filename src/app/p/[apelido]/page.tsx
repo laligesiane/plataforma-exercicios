@@ -1,3 +1,4 @@
+import { obterDicionario } from "@/i18n/servidor";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -103,6 +104,7 @@ function Bloco({ titulo, children }: { titulo: string; children: ReactNode }) {
 
 export default async function PaginaDoProfessor({ params }: Params) {
   const pagina = await buscarPagina((await params).apelido);
+  const d = await obterDicionario();
   if (!pagina) notFound();
 
   const supabase = await criarClienteServidor();
@@ -212,7 +214,7 @@ export default async function PaginaDoProfessor({ params }: Params) {
                 <li key={a.id}>
                   <Link href={`/atividades/${a.id}`} className="block h-full rounded-2xl border border-linha p-5 transition-colors hover:border-primaria">
                     <span className="block font-bold">{a.titulo}</span>
-                    <span className="mt-1 block text-sm text-tinta-suave">{etiquetasDaAtividade(a).join(" · ")}</span>
+                    <span className="mt-1 block text-sm text-tinta-suave">{etiquetasDaAtividade(a, d.rotulos, d.linguas.nomes).join(" · ")}</span>
                   </Link>
                 </li>
               ))}

@@ -1,5 +1,7 @@
 "use client";
 
+import { fmt } from "@/i18n/config";
+import { useDicionario } from "@/i18n/cliente";
 import { useRef } from "react";
 import { botaoIcone, botaoTexto, caixaMarcar, campo, rotulo } from "@/components/ui/estilos";
 import {
@@ -36,7 +38,7 @@ export function semIndice<T>(lista: T[], indice: number) {
 export function CabecalhoItem({
   numero,
   total,
-  rotulo: nome = "Item",
+  rotulo,
   onMover,
   onRemover,
 }: {
@@ -46,19 +48,21 @@ export function CabecalhoItem({
   onMover: (direcao: -1 | 1) => void;
   onRemover: () => void;
 }) {
+  const t = useDicionario().editorAtividade;
+  const nome = rotulo ?? t.rotuloItem.item;
   return (
     <div className="mb-3 flex items-center justify-between">
       <span className="text-xs font-extrabold tracking-wide text-tinta-suave uppercase">
         {nome} {numero}
       </span>
       <div className="flex items-center gap-1">
-        <button type="button" onClick={() => onMover(-1)} disabled={numero === 1} aria-label="Subir item" className={botaoIcone}>
+        <button type="button" onClick={() => onMover(-1)} disabled={numero === 1} aria-label={t.subirItem} className={botaoIcone}>
           ↑
         </button>
-        <button type="button" onClick={() => onMover(1)} disabled={numero === total} aria-label="Descer item" className={botaoIcone}>
+        <button type="button" onClick={() => onMover(1)} disabled={numero === total} aria-label={t.descerItem} className={botaoIcone}>
           ↓
         </button>
-        <button type="button" onClick={onRemover} disabled={total === 1} aria-label="Apagar item" className={botaoIcone}>
+        <button type="button" onClick={onRemover} disabled={total === 1} aria-label={t.apagarItem} className={botaoIcone}>
           ✕
         </button>
       </div>
@@ -70,6 +74,7 @@ export function CabecalhoItem({
 function CampoFrase({ id, valor, onChange }: { id: string; valor: string; onChange: (v: string) => void }) {
   const frase = useRef<HTMLInputElement>(null);
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   const temLacuna = valor.includes(LACUNA);
 
   function inserirLacuna() {
@@ -87,10 +92,10 @@ function CampoFrase({ id, valor, onChange }: { id: string; valor: string; onChan
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <label htmlFor={`frase-${id}`} className="text-sm font-bold">
-          Frase
+          {t.frase}
         </label>
         <button type="button" onClick={inserirLacuna} disabled={temLacuna} className={`${botaoTexto} disabled:opacity-40`}>
-          + Inserir lacuna
+          {t.inserirLacuna}
         </button>
       </div>
       <input
@@ -103,7 +108,7 @@ function CampoFrase({ id, valor, onChange }: { id: string; valor: string; onChan
       />
       {!temLacuna && (
         <p className="mt-1.5 text-xs text-tinta-suave">
-          Escreva a frase e marque o lugar da palavra que falta com {LACUNA} (três sublinhados).
+          {fmt(t.lacunaAjuda, { lacuna: LACUNA })}
         </p>
       )}
     </div>
@@ -114,10 +119,11 @@ type Erro = { valor: string; explicacao: string };
 
 /** Respostas erradas comuns, cada uma com a explicação que o aluno vê. */
 function ListaErros({ erros, onChange, exemplo }: { erros: Erro[]; onChange: (e: Erro[]) => void; exemplo: string }) {
+  const t = useDicionario().editorAtividade;
   return (
     <div>
-      <span className={rotulo}>Erros previstos</span>
-      <p className="-mt-1 mb-2 text-xs text-tinta-suave">Respostas erradas comuns e a explicação que o aluno vê quando der cada uma.</p>
+      <span className={rotulo}>{t.errosPrevistos}</span>
+      <p className="-mt-1 mb-2 text-xs text-tinta-suave">{t.errosAjuda}</p>
       <div className="space-y-2">
         {erros.map((erro, i) => (
           <div key={i} className="flex items-start gap-2">
@@ -125,26 +131,26 @@ function ListaErros({ erros, onChange, exemplo }: { erros: Erro[]; onChange: (e:
               <input
                 value={erro.valor}
                 onChange={(e) => onChange(trocar(erros, i, { ...erro, valor: e.target.value }))}
-                placeholder={`Ex.: ${exemplo}`}
-                aria-label={`Erro previsto ${i + 1}`}
+                placeholder={fmt(t.exemplo, { valor: exemplo })}
+                aria-label={fmt(t.erroN, { n: i + 1 })}
                 className={campoPequeno}
               />
               <input
                 value={erro.explicacao}
                 onChange={(e) => onChange(trocar(erros, i, { ...erro, explicacao: e.target.value }))}
-                placeholder="Por que está errado"
-                aria-label={`Explicação do erro ${i + 1}`}
+                placeholder={t.porQueErrado}
+                aria-label={fmt(t.explicacaoErroN, { n: i + 1 })}
                 className={campoPequeno}
               />
             </div>
-            <button type="button" onClick={() => onChange(semIndice(erros, i))} aria-label="Remover erro previsto" className={`${botaoIcone} mt-1`}>
+            <button type="button" onClick={() => onChange(semIndice(erros, i))} aria-label={t.removerErro} className={`${botaoIcone} mt-1`}>
               ✕
             </button>
           </div>
         ))}
       </div>
       <button type="button" onClick={() => onChange([...erros, { valor: "", explicacao: "" }])} className={`${botaoTexto} mt-2`}>
-        + Erro previsto
+        {t.erroPrevisto}
       </button>
     </div>
   );
@@ -175,10 +181,11 @@ function CampoExplicacao({
 
 function CampoDica({ id, valor, onChange }: { id: string; valor?: string; onChange: (v: string) => void }) {
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   return (
     <div>
       <label htmlFor={`dica-${id}`} className={rotulo}>
-        Dica <span className="font-normal text-tinta-suave">(opcional, o aluno abre se quiser)</span>
+        {t.dica} <span className="font-normal text-tinta-suave">{t.dicaAjuda}</span>
       </label>
       <input
         id={`dica-${id}`}
@@ -194,27 +201,28 @@ function CampoDica({ id, valor, onChange }: { id: string; valor?: string; onChan
 
 export function EditorLacuna({ item, onChange }: { item: ItemLacuna; onChange: (item: ItemLacuna) => void }) {
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   return (
     <div className="space-y-4">
       <CampoFrase id={item.id} valor={item.enunciado} onChange={(enunciado) => onChange({ ...item, enunciado })} />
 
       <div>
-        <span className={rotulo}>Resposta certa</span>
+        <span className={rotulo}>{t.respostaCerta}</span>
         <div className="space-y-2">
           {item.aceitas.map((aceita, i) => (
             <div key={i} className="flex items-center gap-2">
               <input
                 value={aceita}
                 onChange={(e) => onChange({ ...item, aceitas: trocar(item.aceitas, i, e.target.value) })}
-                placeholder={i === 0 ? `Ex.: ${ex.resposta}` : "Outra forma aceita"}
-                aria-label={i === 0 ? "Resposta certa" : `Outra resposta aceita ${i}`}
+                placeholder={i === 0 ? fmt(t.exemplo, { valor: ex.resposta }) : t.outraForma}
+                aria-label={i === 0 ? t.respostaCerta : fmt(t.outraRespostaN, { n: i })}
                 className={campoPequeno}
               />
               {i > 0 && (
                 <button
                   type="button"
                   onClick={() => onChange({ ...item, aceitas: semIndice(item.aceitas, i) })}
-                  aria-label="Remover resposta aceita"
+                  aria-label={t.removerAceita}
                   className={botaoIcone}
                 >
                   ✕
@@ -224,7 +232,7 @@ export function EditorLacuna({ item, onChange }: { item: ItemLacuna; onChange: (
           ))}
         </div>
         <button type="button" onClick={() => onChange({ ...item, aceitas: [...item.aceitas, ""] })} className={`${botaoTexto} mt-2`}>
-          + Outra forma aceita
+          {t.outraFormaBotao}
         </button>
       </div>
 
@@ -236,10 +244,7 @@ export function EditorLacuna({ item, onChange }: { item: ItemLacuna; onChange: (
           className={`${caixaMarcar} mt-0.5`}
         />
         <span>
-          <strong className="font-bold">Exigir grafia exata.</strong>{" "}
-          <span className="text-tinta-suave">
-            Marcada, acento ou hífen diferente conta como erro. Desmarcada, conta como certo e avisa a grafia correta.
-          </span>
+          <strong className="font-bold">{t.grafia}</strong> <span className="text-tinta-suave">{t.grafiaTexto}</span>
         </span>
       </label>
 
@@ -247,7 +252,7 @@ export function EditorLacuna({ item, onChange }: { item: ItemLacuna; onChange: (
 
       <CampoExplicacao
         id={item.id}
-        rotuloTexto="Explicação para os outros erros"
+        rotuloTexto={t.outrosErros}
         valor={item.explicacaoPadrao}
         onChange={(explicacaoPadrao) => onChange({ ...item, explicacaoPadrao })}
         exemplo={ex.explicacaoErros}
@@ -259,11 +264,12 @@ export function EditorLacuna({ item, onChange }: { item: ItemLacuna; onChange: (
 
 export function EditorMultipla({ item, onChange }: { item: ItemMultipla; onChange: (item: ItemMultipla) => void }) {
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   return (
     <div className="space-y-4">
       <div>
         <label htmlFor={`pergunta-${item.id}`} className={rotulo}>
-          Pergunta
+          {t.pergunta}
         </label>
         <input
           id={`pergunta-${item.id}`}
@@ -276,8 +282,8 @@ export function EditorMultipla({ item, onChange }: { item: ItemMultipla; onChang
       <CampoDica id={item.id} valor={item.dica} onChange={(dica) => onChange({ ...item, dica })} />
 
       <fieldset>
-        <legend className={rotulo}>Alternativas</legend>
-        <p className="-mt-1 mb-2 text-xs text-tinta-suave">Marque a certa. Explique as erradas para o aluno entender o erro.</p>
+        <legend className={rotulo}>{t.alternativas}</legend>
+        <p className="-mt-1 mb-2 text-xs text-tinta-suave">{t.alternativasAjuda}</p>
         <div className="space-y-3">
           {item.alternativas.map((alt, i) => (
             <div
@@ -291,15 +297,15 @@ export function EditorMultipla({ item, onChange }: { item: ItemMultipla; onChang
                 onChange={() =>
                   onChange({ ...item, alternativas: item.alternativas.map((a) => ({ ...a, correta: a.id === alt.id })) })
                 }
-                aria-label={`Alternativa ${i + 1} é a certa`}
+                aria-label={fmt(t.alternativaCertaN, { n: i + 1 })}
                 className={`${caixaMarcar} mt-3`}
               />
               <div className="grid flex-1 gap-2">
                 <input
                   value={alt.texto}
                   onChange={(e) => onChange({ ...item, alternativas: trocar(item.alternativas, i, { ...alt, texto: e.target.value }) })}
-                  placeholder={`Alternativa ${i + 1}`}
-                  aria-label={`Texto da alternativa ${i + 1}`}
+                  placeholder={fmt(t.alternativaN, { n: i + 1 })}
+                  aria-label={fmt(t.textoAlternativaN, { n: i + 1 })}
                   className={campoPequeno}
                 />
                 <input
@@ -307,8 +313,8 @@ export function EditorMultipla({ item, onChange }: { item: ItemMultipla; onChang
                   onChange={(e) =>
                     onChange({ ...item, alternativas: trocar(item.alternativas, i, { ...alt, explicacao: e.target.value }) })
                   }
-                  placeholder={alt.correta ? "Comentário quando acertar (opcional)" : "Por que está errada"}
-                  aria-label={`Explicação da alternativa ${i + 1}`}
+                  placeholder={alt.correta ? t.comentarioAcerto : t.porQueErrada}
+                  aria-label={fmt(t.explicacaoAlternativaN, { n: i + 1 })}
                   className={`${campoPequeno} text-sm`}
                 />
               </div>
@@ -316,7 +322,7 @@ export function EditorMultipla({ item, onChange }: { item: ItemMultipla; onChang
                 type="button"
                 onClick={() => onChange({ ...item, alternativas: semIndice(item.alternativas, i) })}
                 disabled={item.alternativas.length <= 2}
-                aria-label="Remover alternativa"
+                aria-label={t.removerAlternativa}
                 className={`${botaoIcone} mt-1.5`}
               >
                 ✕
@@ -329,20 +335,20 @@ export function EditorMultipla({ item, onChange }: { item: ItemMultipla; onChang
           onClick={() => onChange({ ...item, alternativas: [...item.alternativas, { id: novoId(), texto: "", correta: false }] })}
           className={`${botaoTexto} mt-2`}
         >
-          + Alternativa
+          {t.alternativa}
         </button>
       </fieldset>
 
       <div>
         <label htmlFor={`explicacao-${item.id}`} className={rotulo}>
-          Explicação geral
+          {t.explicacaoGeral}
         </label>
         <textarea
           id={`explicacao-${item.id}`}
           value={item.explicacaoPadrao}
           onChange={(e) => onChange({ ...item, explicacaoPadrao: e.target.value })}
           rows={2}
-          placeholder="Aparece quando a alternativa errada não tem explicação própria."
+          placeholder={t.explicacaoGeralAjuda}
           className={campo}
         />
       </div>
@@ -352,26 +358,27 @@ export function EditorMultipla({ item, onChange }: { item: ItemMultipla; onChang
 
 export function EditorArrastar({ item, onChange }: { item: ItemArrastar; onChange: (item: ItemArrastar) => void }) {
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   return (
     <div className="space-y-4">
       <CampoFrase id={item.id} valor={item.enunciado} onChange={(enunciado) => onChange({ ...item, enunciado })} />
       <div>
         <label htmlFor={`resposta-${item.id}`} className={rotulo}>
-          Resposta certa
+          {t.respostaCerta}
         </label>
         <input
           id={`resposta-${item.id}`}
           value={item.resposta}
           onChange={(e) => onChange({ ...item, resposta: e.target.value })}
-          placeholder={`Ex.: ${ex.resposta}`}
+          placeholder={fmt(t.exemplo, { valor: ex.resposta })}
           className={campoPequeno}
         />
-        <p className="mt-1.5 text-xs text-tinta-suave">Ela entra no banco de palavras automaticamente.</p>
+        <p className="mt-1.5 text-xs text-tinta-suave">{t.bancoAjuda}</p>
       </div>
       <ListaErros erros={item.errosPrevistos} onChange={(errosPrevistos) => onChange({ ...item, errosPrevistos })} exemplo={ex.erro} />
       <CampoExplicacao
         id={item.id}
-        rotuloTexto="Explicação para os outros erros"
+        rotuloTexto={t.outrosErros}
         valor={item.explicacaoPadrao}
         onChange={(explicacaoPadrao) => onChange({ ...item, explicacaoPadrao })}
         exemplo={ex.explicacaoErros}
@@ -391,12 +398,13 @@ export function EditorClassificar({
   onChange: (item: ItemClassificar) => void;
 }) {
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
         <div>
           <label htmlFor={`texto-${item.id}`} className={rotulo}>
-            Cartão
+            {t.cartao}
           </label>
           <input
             id={`texto-${item.id}`}
@@ -408,7 +416,7 @@ export function EditorClassificar({
         </div>
         <div>
           <label htmlFor={`coluna-${item.id}`} className={rotulo}>
-            Coluna certa
+            {t.colunaCerta}
           </label>
           <select
             id={`coluna-${item.id}`}
@@ -417,11 +425,11 @@ export function EditorClassificar({
             className={campoPequeno}
           >
             <option value="" disabled>
-              Escolha
+              {t.escolha}
             </option>
             {colunas.map((c, i) => (
               <option key={c.id} value={c.id}>
-                {c.nome || `Coluna ${i + 1}`}
+                {c.nome || fmt(t.colunaN, { n: i + 1 })}
               </option>
             ))}
           </select>
@@ -429,13 +437,13 @@ export function EditorClassificar({
       </div>
       <div>
         <label htmlFor={`explicacao-${item.id}`} className={rotulo}>
-          Por que vai nessa coluna
+          {t.porQueColuna}
         </label>
         <input
           id={`explicacao-${item.id}`}
           value={item.explicacao}
           onChange={(e) => onChange({ ...item, explicacao: e.target.value })}
-          placeholder="O aluno vê isto se puser o cartão na coluna errada."
+          placeholder={t.porQueColunaAjuda}
           className={campoPequeno}
         />
       </div>
@@ -453,12 +461,13 @@ export function EditorClassificar({
 
 export function EditorRelacionar({ item, onChange }: { item: ItemRelacionar; onChange: (item: ItemRelacionar) => void }) {
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor={`esquerda-${item.id}`} className={rotulo}>
-            Esquerda
+            {t.esquerda}
           </label>
           <input
             id={`esquerda-${item.id}`}
@@ -470,7 +479,7 @@ export function EditorRelacionar({ item, onChange }: { item: ItemRelacionar; onC
         </div>
         <div>
           <label htmlFor={`direita-${item.id}`} className={rotulo}>
-            Par certo
+            {t.parCerto}
           </label>
           <input
             id={`direita-${item.id}`}
@@ -483,7 +492,7 @@ export function EditorRelacionar({ item, onChange }: { item: ItemRelacionar; onC
       </div>
       <div>
         <label htmlFor={`explicacao-${item.id}`} className={rotulo}>
-          Explicação se errar o par
+          {t.explicacaoPar}
         </label>
         <input
           id={`explicacao-${item.id}`}
@@ -499,13 +508,14 @@ export function EditorRelacionar({ item, onChange }: { item: ItemRelacionar; onC
 
 export function EditorProducao({ item, onChange }: { item: ItemProducao; onChange: (item: ItemProducao) => void }) {
   const ex = useExemplos();
+  const t = useDicionario().editorAtividade;
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Como o aluno responde">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t.comoResponde}>
         {(
           [
-            ["escrita", "Escrita"],
-            ["oral", "Oral (gravação)"],
+            ["escrita", t.escrita],
+            ["oral", t.oral],
           ] as const
         ).map(([modo, texto]) => (
           <button
@@ -531,7 +541,7 @@ export function EditorProducao({ item, onChange }: { item: ItemProducao; onChang
       </div>
       <div>
         <label htmlFor={`enunciado-${item.id}`} className={rotulo}>
-          Proposta
+          {t.proposta}
         </label>
         <textarea
           id={`enunciado-${item.id}`}
@@ -544,7 +554,7 @@ export function EditorProducao({ item, onChange }: { item: ItemProducao; onChang
       </div>
       <div>
         <label htmlFor={`orientacao-${item.id}`} className={rotulo}>
-          O que você espera <span className="font-normal text-tinta-suave">(só você vê, para ajudar na correção)</span>
+          {t.espera} <span className="font-normal text-tinta-suave">{t.esperaAjuda}</span>
         </label>
         <input
           id={`orientacao-${item.id}`}
@@ -576,6 +586,7 @@ export function ListaCurta({
   minimo?: number;
   textoAdicionar: string;
 }) {
+  const t = useDicionario().editorAtividade;
   return (
     <div className="rounded-xl bg-suave p-4">
       <span className={rotulo}>{rotuloTexto}</span>
@@ -594,7 +605,7 @@ export function ListaCurta({
               type="button"
               onClick={() => onChange(semIndice(valores, i))}
               disabled={valores.length <= minimo}
-              aria-label="Remover"
+              aria-label={t.remover}
               className={botaoIcone}
             >
               ✕

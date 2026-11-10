@@ -356,7 +356,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                     </Link>
                   </span>
                   <span className="flex items-center gap-2 text-sm text-tinta-suave">
-                    {etiquetasDaAtividade(a)[0]} · {a.publicada ? t.publicada : t.rascunho}
+                    {etiquetasDaAtividade(a, d.rotulos, d.linguas.nomes)[0]} · {a.publicada ? t.publicada : t.rascunho}
                     {atividades.length > 1 &&
                       (["subir", "descer"] as const).map((direcao) => (
                         <form key={direcao} action={moverNaTrilha}>

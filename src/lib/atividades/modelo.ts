@@ -1,4 +1,5 @@
-import { nomeIdioma } from "../idiomas";
+import { rotulosPt, type TextosRotulos } from "../../i18n/dicionarios/rotulosPt";
+import { idiomas, nomeIdioma, type Idioma } from "../idiomas";
 import { ehLinkDeArquivo, ehMidia, type Midia } from "./midia";
 import type { ItemArrastar, ItemClassificar, ItemLacuna, ItemMultiplaEscolha, ItemRelacionar } from "@/lib/correcao";
 
@@ -209,12 +210,14 @@ export type Atividade = {
 /** Etiquetas curtas da atividade: "A2 · Gramática · Espanhol" ou "Matemática · Fundamental II". */
 export function etiquetasDaAtividade(
   a: { materia?: string | null; nivel: string; categoria: string; idioma_ensinado?: string | null; etapa?: string | null },
+  r: TextosRotulos = rotulosPt,
+  nomes: Record<Idioma, string> = idiomas,
 ): string[] {
-  const etapa = ehEtapa(a.etapa) ? [etapas[a.etapa]] : [];
+  const etapa = ehEtapa(a.etapa) ? [r.etapas[a.etapa]] : [];
   const materia = a.materia?.trim();
   if (materia) return [materia, ...etapa];
-  const tema = categorias[a.categoria as Categoria] ?? a.categoria;
-  return [a.nivel, tema, ...(a.idioma_ensinado ? [nomeIdioma(a.idioma_ensinado)] : []), ...etapa];
+  const tema = r.categorias[a.categoria as Categoria] ?? a.categoria;
+  return [a.nivel, tema, ...(a.idioma_ensinado ? [nomeIdioma(a.idioma_ensinado, nomes)] : []), ...etapa];
 }
 
 const formatoUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
