@@ -1616,6 +1616,18 @@ export const pt = {
     paginaNoAr: "Página salva e no ar em repasa.com.br/p/{apelido}.",
   },
   cores: { menta: "Menta", azul: "Azul", roxo: "Roxo", coral: "Coral", ambar: "Âmbar", rosa: "Rosa" },
+  ics: {
+    aula: "Aula",
+    turma: "Turma",
+    entregar: "Entregar: {titulo}",
+    atividadeNaRepasa: "Atividade na Repasa",
+    calendarioTurma: "Calendário da turma {turma} na Repasa",
+    aulaDaTurma: "Aula da turma {turma} na Repasa",
+    minhaAgenda: "Minha agenda na Repasa",
+    aulasNaRepasa: "Aulas na Repasa",
+    feito: "Feito",
+    nota: "Nota: {nota}",
+  },
   palavrao: {
     aviso: "Esse texto tem uma palavra que não é permitida na Repasa: “{palavra}”. Troque a palavra para salvar.",
   },

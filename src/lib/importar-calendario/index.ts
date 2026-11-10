@@ -42,11 +42,29 @@ const feriadosConhecidos =
 /** Palpite do tipo pelo nome. A ordem importa: "Feriado, não haverá prova" é dia sem aula. */
 export function adivinharTipo(titulo: string): TipoImportado {
   const t = semAcento(titulo);
-  if (/feriado|recesso|ferias|sem aula|nao havera aula|ponto facultativo|carnaval|suspens/.test(t)) return "sem_aula";
+  if (
+    /feriado|recesso|ferias|sem aula|nao havera aula|ponto facultativo|carnaval|suspens|vacaciones|receso|sin clases?|no hay clases?|holiday|\bbreak\b|vacation|no class(es)?|day off/.test(
+      t,
+    )
+  )
+    return "sem_aula";
   if (feriadosConhecidos.test(t)) return "sem_aula";
-  if (/prova|avaliac|exame|\bp[1-4]\b|\bav[1-4]\b|\bap[1-4]\b|\bteste\b|simulado|recuperac|\bvs\b/.test(t)) return "prova";
-  if (/entrega|trabalho|seminario|\btcc\b|relatorio|projeto|tarefa|lista de exercicio|\bprazo\b|ultima data|ultimo dia/.test(t)) return "entrega";
-  if (/\baulas?\b|semestre letivo|periodo letivo|ano letivo/.test(t)) return "aula";
+  if (
+    /prova|avaliac|exame|\bp[1-4]\b|\bav[1-4]\b|\bap[1-4]\b|\bteste\b|simulado|recuperac|\bvs\b|examen|evaluacion|parcial|\bexams?\b|\btests?\b|quiz|midterm|final exam/.test(
+      t,
+    )
+  )
+    return "prova";
+  if (
+    /entrega|trabalho|seminario|\btcc\b|relatorio|projeto|tarefa|lista de exercicio|\bprazo\b|ultima data|ultimo dia|trabajo|informe|proyecto|fecha limite|\bdue\b|deadline|assignment|homework|essay|\bproject\b|\breport\b|submission/.test(
+      t,
+    )
+  )
+    return "entrega";
+  if (
+    /\baulas?\b|semestre letivo|periodo letivo|ano letivo|\bclases?\b|ciclo lectivo|\bclass(es)?\b|\blectures?\b|semester|\bterm\b/.test(t)
+  )
+    return "aula";
   return "outro";
 }
 
@@ -85,7 +103,10 @@ export function chaveItem(i: { data: string; titulo: string }) {
 // ---------------------------------------------------------------- .ics
 
 function desescapar(texto: string) {
-  return texto.replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").trim();
+  return texto
+    .replace(/\\n/gi, " ")
+    .replace(/\\([,;\\])/g, "$1")
+    .trim();
 }
 
 /** Data de um DTSTART/DTEND. Horário em UTC ("Z") vira horário de Brasília. */
@@ -112,7 +133,10 @@ function lerDataIcs(valor: string, fuso: string): { data: string; hora: string |
 /** Lê os eventos de um arquivo .ics (Google Agenda, Outlook, sistema da faculdade). */
 export function lerIcs(conteudo: string, fuso = "America/Sao_Paulo"): ItemImportado[] {
   // Linhas longas vêm "dobradas": a continuação começa com espaço ou tab.
-  const linhas = conteudo.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+  const linhas = conteudo
+    .replace(/\r\n?/g, "\n")
+    .replace(/\n[ \t]/g, "")
+    .split("\n");
   const itens: ItemImportado[] = [];
   let atual: Record<string, string> | null = null;
   for (const linha of linhas) {
@@ -141,20 +165,38 @@ export function lerIcs(conteudo: string, fuso = "America/Sao_Paulo"): ItemImport
 
 // ---------------------------------------------------------------- texto
 
-const meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const nomeMes = "(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\\.?";
-const numeroMes = (nome: string) => meses.indexOf(nome.slice(0, 3)) + 1;
+// Nomes dos meses em português, espanhol e inglês (sem acento). Os mais longos vêm antes na expressão.
+const nomesDosMeses: [string, number][] = [
+  ...["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"].map(
+    (n, i): [string, number] => [n, i + 1],
+  ),
+  ...["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"].map(
+    (n, i): [string, number] => [n, i + 1],
+  ),
+  ["setiembre", 9],
+  ...["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"].map(
+    (n, i): [string, number] => [n, i + 1],
+  ),
+  ...["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"].map((n, i): [string, number] => [n, i + 1]),
+  ...(["ene", 1, "feb", 2, "apr", 4, "may", 5, "aug", 8, "sep", 9, "sept", 9, "oct", 10, "dic", 12, "dec", 12] as const).flatMap(
+    (v, i, a): [string, number][] => (i % 2 === 0 ? [[v as string, a[i + 1] as number]] : []),
+  ),
+];
+const mesPorNome = new Map(nomesDosMeses);
+const nomeMes = `(${[...mesPorNome.keys()].sort((a, b) => b.length - a.length).join("|")})\\.?`;
+const numeroMes = (nome: string) => mesPorNome.get(nome) ?? 0;
 
 // Datas que a gente reconhece (texto já sem acento e em minúsculas). Os períodos vêm antes para ganhar a disputa.
 // O traço só liga um período quando o número antes dele não é parte do nome ("Prova 2 - 10/04" é um dia só).
-const ligacao = "((?:a|ate|ao|e)(?=\\s)|(?<![a-z]\\s*\\d{1,2}\\s*)[-–])";
+const ligacao = "((?:a|ate|ao|e|al|hasta|y|to|through|thru|and)(?=\\s)|(?<![a-z]\\s*\\d{1,2}\\s*)[-–])";
 const reData = new RegExp(
   [
     `\\b(\\d{1,2})\\s*${ligacao}\\s*(\\d{1,2})\\s*/\\s*(\\d{1,2})(?:\\s*/\\s*(\\d{4}|\\d{2}))?(?![\\d/])`, // 15 a 20/03
     `\\b(\\d{1,2})\\s*${ligacao}\\s*(\\d{1,2})\\s+de\\s+${nomeMes}(?:\\s*(?:de\\s+)?(\\d{4}))?\\b`, // 15 a 20 de março
     "\\b(\\d{4})-(\\d{2})-(\\d{2})\\b", // 2026-03-15
     "\\b(\\d{1,2})\\s*[/.]\\s*(\\d{1,2})(?:\\s*[/.]\\s*(\\d{4}|\\d{2}))?(?![\\d/])", // 15/03, 15/03/2026, 15.03.26
-    `\\b(\\d{1,2})(?:o|º|°)?\\s*(?:de\\s+)?${nomeMes}(?:\\s*(?:de\\s+|/\\s*)?(\\d{4}))?\\b`, // 15 de março de 2026, 15 mar
+    `\\b(\\d{1,2})(?:o|º|°|st|nd|rd|th)?\\s*(?:de\\s+|of\\s+)?${nomeMes}(?:\\s*(?:de\\s+|del\\s+|/\\s*|,\\s*)?(\\d{4}))?\\b`, // 15 de março de 2026, 15 mar
+    `\\b${nomeMes}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:\\s*${ligacao}\\s*(\\d{1,2})(?:st|nd|rd|th)?)?(?:,?\\s*(\\d{4}))?(?![\\d/])`, // March 15, 2027; March 15-20
   ].join("|"),
   "g",
 );
@@ -172,16 +214,23 @@ type DataAchada = {
 
 const anoDe = (t: string | undefined) => (t ? (t.length === 2 ? 2000 + +t : +t) : null);
 
-function acharDatas(linha: string): DataAchada[] {
+/** Ordem dos números em "03/04": dia/mês (pt, es) ou mês/dia (en). */
+export type OrdemData = "dm" | "md";
+
+const separa = (t: string | undefined) => t === "e" || t === "y" || t === "and";
+
+function acharDatas(linha: string, ordem: OrdemData = "dm"): DataAchada[] {
   const achadas: DataAchada[] = [];
   for (const m of linha.matchAll(reData)) {
     const base = { inicio: m.index!, fim: m.index! + m[0].length };
     let d: DataAchada;
-    if (m[1]) d = { ...base, dia: +m[1], outroDia: +m[3], separado: m[2] === "e", mes: +m[4], ano: anoDe(m[5]) };
-    else if (m[6]) d = { ...base, dia: +m[6], outroDia: +m[8], separado: m[7] === "e", mes: numeroMes(m[9]), ano: anoDe(m[10]) };
+    if (m[1]) d = { ...base, dia: +m[1], outroDia: +m[3], separado: separa(m[2]), mes: +m[4], ano: anoDe(m[5]) };
+    else if (m[6]) d = { ...base, dia: +m[6], outroDia: +m[8], separado: separa(m[7]), mes: numeroMes(m[9]), ano: anoDe(m[10]) };
     else if (m[11]) d = { ...base, ano: +m[11], mes: +m[12], dia: +m[13] };
-    else if (m[14]) d = { ...base, dia: +m[14], mes: +m[15], ano: anoDe(m[16]) };
-    else d = { ...base, dia: +m[17], mes: numeroMes(m[18]), ano: anoDe(m[19]) };
+    else if (m[14]) d = { ...base, dia: ordem === "md" ? +m[15] : +m[14], mes: ordem === "md" ? +m[14] : +m[15], ano: anoDe(m[16]) };
+    else if (m[17]) d = { ...base, dia: +m[17], mes: numeroMes(m[18]), ano: anoDe(m[19]) };
+    else
+      d = { ...base, dia: +m[21], outroDia: m[23] ? +m[23] : undefined, separado: separa(m[22]), mes: numeroMes(m[20]), ano: anoDe(m[24]) };
     if (d.dia < 1 || d.dia > 31 || d.mes < 1 || d.mes > 12) continue;
     achadas.push(d);
   }
@@ -189,8 +238,9 @@ function acharDatas(linha: string): DataAchada[] {
 }
 
 const reDiaSemana =
-  /\b(segunda|terca|quarta|quinta|sexta)(-feira)?\b|\b(sabado|domingo)\b|\((seg|ter|qua|qui|sex|sab|dom)\.?\)|\b(seg|ter|qua|qui|sex|sab|dom)\b\.?/g;
-const reHora = /\b(?:as\s+)?([01]?\d|2[0-3])\s*(?:h\s*([0-5]\d)?|:([0-5]\d))(?![\d])(?:\s*(?:min|hs?)\b)?/;
+  /\b(segunda|terca|quarta|quinta|sexta)(-feira)?\b|\b(sabado|domingo)\b|\((seg|ter|qua|qui|sex|sab|dom)\.?\)|\b(seg|ter|qua|qui|sex|sab|dom)\b\.?|\b(lunes|martes|miercoles|jueves|viernes)\b|\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\((lun|mar|mie|jue|vie|mon|tue|wed|thu|fri|sat|sun)\.?\)/g;
+const reHora =
+  /\b(?:as\s+|a las\s+|at\s+)?([01]?\d|2[0-3])\s*(?:h\s*([0-5]\d)?|:([0-5]\d)|(?=\s*[ap]\.?m\b))(?![\d])(?:\s*(?:min|hs?)\b)?(?:\s*([ap])\.?m\b\.?)?/;
 const reCabecalhoMes = new RegExp(`^\\W*${nomeMes}(?:\\s*(?:de\\s+|/\\s*)?(\\d{4}))?\\W*$`);
 const reDiaNoComeco = /^\s*(\d{1,2})(?:\s*(a|ate|ao|-|–|e)\s*(\d{1,2}))?\s*(?:[-–:.)|]\s*|\s+)(?=[a-z])/;
 const reAnoSolto = /\b(20\d{2})\b/;
@@ -210,8 +260,11 @@ const VOLTA_DO_ANO = 180;
  * a lista de feriados com o cronograma ao lado. Uma coluna só com a data ("05/03" | "Aula")
  * se junta com o nome ao lado. Números soltos (grade dos meses) e colunas sem data são deixados de lado.
  */
-function separarColunas(linha: string): string[] {
-  const celulas = linha.split(/\t+/).map((c) => c.trim()).filter(Boolean);
+function separarColunas(linha: string, ordem: OrdemData = "dm"): string[] {
+  const celulas = linha
+    .split(/\t+/)
+    .map((c) => c.trim())
+    .filter(Boolean);
   if (celulas.length <= 1) return celulas;
   const saida: string[] = [];
   let atual: { texto: string; soData: boolean } | null = null;
@@ -239,10 +292,17 @@ function separarColunas(linha: string): string[] {
       anterior = null;
       return;
     }
-    const datas = acharDatas(b);
+    const datas = acharDatas(b, ordem);
     if (datas.length > 0 || reMesNoComeco.test(b) || reDiaNoComeco.test(b)) {
       fechar();
-      const soData = datas.length > 0 && !/[a-z]{2}/.test(cortar(b, datas.map((d) => [d.inicio, d.fim])));
+      const soData =
+        datas.length > 0 &&
+        !/[a-z]{2}/.test(
+          cortar(
+            b,
+            datas.map((d) => [d.inicio, d.fim]),
+          ),
+        );
       if (soData && anterior) {
         saida.push(`${anterior} - ${c}`);
         anterior = null;
@@ -273,12 +333,17 @@ function cortar(texto: string, pedacos: [number, number][]) {
 }
 
 function arrumarTitulo(texto: string) {
-  return texto
-    .replace(/\(\s*\)/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/^[\s\-–—:;,.|•*>)\]]+|[\s\-–—:;,|•*(\[]+$/g, "")
-    .trim()
-    .slice(0, 200);
+  return (
+    texto
+      .replace(/\(\s*\)/g, " ")
+      .replace(/\s+/g, " ")
+      // "Del 20 al 24 de abril", "From May 3 to 7": a palavra de antes da data não é parte do nome.
+      .replace(/^\s*(?:del|desde|from)\b/i, "")
+      .replace(/\s+(?:del|desde|from|on)\s*$/i, "")
+      .replace(/^[\s\-–—:;,.|•*>)\]]+|[\s\-–—:;,|•*(\[]+$/g, "")
+      .trim()
+      .slice(0, 200)
+  );
 }
 
 /** Tira horário e dia da semana do trecho; devolve o nome limpo e a hora, se houver. */
@@ -288,7 +353,10 @@ function tituloEHora(trecho: string, trechoBaixo: string) {
   let tb = trechoBaixo;
   const h = reHora.exec(tb);
   if (h) {
-    hora = `${dois(+h[1])}:${h[2] ?? h[3] ?? "00"}`;
+    let hh = +h[1];
+    if (h[4] === "p" && hh < 12) hh += 12;
+    if (h[4] === "a" && hh === 12) hh = 0;
+    hora = `${dois(hh)}:${h[2] ?? h[3] ?? "00"}`;
     t = cortar(t, [[h.index, h.index + h[0].length]]);
     tb = cortar(tb, [[h.index, h.index + h[0].length]]);
   }
@@ -302,13 +370,13 @@ function tituloEHora(trecho: string, trechoBaixo: string) {
  * e listas com o mês num título ("MARÇO 2026" e depois "15 - Prova").
  * Sem ano escrito, usa o ano que aparecer no texto (ex.: "Calendário 2027") ou o mais próximo de hoje.
  */
-export function lerTexto(texto: string, hoje: string): ItemImportado[] {
+export function lerTexto(texto: string, hoje: string, ordem: OrdemData = "dm"): ItemImportado[] {
   const [anoHoje] = hoje.split("-").map(Number);
   const linhas = texto
     .normalize("NFC")
     .replace(/\r\n?/g, "\n")
     .split("\n")
-    .flatMap(separarColunas)
+    .flatMap((l) => separarColunas(l, ordem))
     .map((l) => l.replace(/\|+/g, " - "))
     .filter((l) => l.trim());
 
@@ -316,7 +384,7 @@ export function lerTexto(texto: string, hoje: string): ItemImportado[] {
   let anoDoTexto: number | null = null;
   for (const l of linhas) {
     const m = reAnoSolto.exec(l);
-    if (m && acharDatas(semAcento(l)).length === 0) {
+    if (m && acharDatas(semAcento(l), ordem).length === 0) {
       anoDoTexto = +m[1];
       break;
     }
@@ -364,8 +432,11 @@ export function lerTexto(texto: string, hoje: string): ItemImportado[] {
     const mesNaFrente = reMesNoComeco.exec(baixa);
     if (mesNaFrente) {
       mesAtual = { mes: numeroMes(mesNaFrente[1]), ano: null };
-      original = original.slice(mesNaFrente[0].length);
-      baixa = baixa.slice(mesNaFrente[0].length);
+      // "March 15, 2027 - Exam": o mês já faz parte da data; só guarda o mês para as linhas de baixo.
+      if (!acharDatas(baixa, ordem).some((d) => d.inicio < mesNaFrente[0].length && d.ano)) {
+        original = original.slice(mesNaFrente[0].length);
+        baixa = baixa.slice(mesNaFrente[0].length);
+      }
     }
 
     const cabecalho = reCabecalhoMes.exec(baixa.trim());
@@ -374,7 +445,7 @@ export function lerTexto(texto: string, hoje: string): ItemImportado[] {
       continue;
     }
 
-    const datas = acharDatas(baixa);
+    const datas = acharDatas(baixa, ordem);
     // Lista dentro de um mês: "15 - Prova 1", "15 a 20 Semana de provas" ou vários dias numa linha
     // ("02 - Finados / 15 - Proclamação da República").
     if (datas.length === 0 && mesAtual) {
@@ -386,14 +457,14 @@ export function lerTexto(texto: string, hoje: string): ItemImportado[] {
         const m = reDiaNoComeco.exec(b);
         if (!m) continue;
         const d = { inicio: 0, fim: m[0].length, dia: +m[1], mes: mes.mes, ano: mes.ano };
-        lerUmaData(o, b, { ...d, outroDia: m[3] ? +m[3] : undefined, separado: m[2] === "e" });
+        lerUmaData(o, b, { ...d, outroDia: m[3] ? +m[3] : undefined, separado: separa(m[2]) });
       }
       continue;
     }
     if (datas.length === 0) continue;
 
     // "15/03 a 20/03": duas datas ligadas só por "a", "até" ou "-" viram um período.
-    if (datas.length === 2 && /^\s*(a|ate|ao|-|–)\s*$/.test(baixa.slice(datas[0].fim, datas[1].inicio))) {
+    if (datas.length === 2 && /^\s*(a|ate|ao|al|hasta|to|through|thru|until|-|–)\s*$/.test(baixa.slice(datas[0].fim, datas[1].inicio))) {
       const [a, b] = datas;
       const inicio = dataCom(a.dia, a.mes, a.ano ?? b.ano);
       const fim = dataCom(b.dia, b.mes, b.ano);
@@ -421,8 +492,8 @@ export function lerTexto(texto: string, hoje: string): ItemImportado[] {
 }
 
 /** Decide pelo conteúdo: se parece .ics, lê como .ics; senão, como texto. */
-export function lerCalendario(conteudo: string, hoje: string) {
-  return /BEGIN:VCALENDAR/i.test(conteudo) ? lerIcs(conteudo) : lerTexto(conteudo, hoje);
+export function lerCalendario(conteudo: string, hoje: string, ordem: OrdemData = "dm") {
+  return /BEGIN:VCALENDAR/i.test(conteudo) ? lerIcs(conteudo) : lerTexto(conteudo, hoje, ordem);
 }
 
 /** Valida o que volta da tela de revisão (vem do navegador, então confere tudo de novo). */
@@ -483,7 +554,11 @@ export function datasPelaFrente<T extends Pick<ItemImportado, "data" | "ate">>(d
 /** "15/03" ou "15/03 a 20/03", com horário se tiver. */
 export function quandoTexto(
   i: Pick<ItemImportado, "data" | "ate" | "hora">,
-  t: { formatoDia: string; periodo: string; comHora: string } = { formatoDia: "{d}/{m}", periodo: "{de} a {ate}", comHora: "{dia} às {hora}" },
+  t: { formatoDia: string; periodo: string; comHora: string } = {
+    formatoDia: "{d}/{m}",
+    periodo: "{de} a {ate}",
+    comHora: "{dia} às {hora}",
+  },
 ) {
   const curta = (data: string) => {
     const [, m, d] = data.split("-");
@@ -494,11 +569,18 @@ export function quandoTexto(
 }
 
 /** Data da turma como evento do .ics. Período sem horário vira um evento de vários dias. */
-export function eventoDaDataTurma(d: DataTurma, nomeTurma: string): EventoUnico {
+export function eventoDaDataTurma(
+  d: DataTurma,
+  nomeTurma: string,
+  t: { tipos: Record<TipoImportado, string>; calendario: string } = {
+    tipos: rotuloTipoImportado,
+    calendario: "Calendário da turma {turma} na Repasa",
+  },
+): EventoUnico {
   return {
     id: `data-turma-${d.id}`,
-    titulo: `${rotuloTipoImportado[d.tipo]}: ${d.titulo} (${nomeTurma})`,
-    descricao: `Calendário da turma ${nomeTurma} na Repasa`,
+    titulo: `${t.tipos[d.tipo]}: ${d.titulo} (${nomeTurma})`,
+    descricao: t.calendario.replace("{turma}", nomeTurma),
     data: d.data,
     ate: d.hora ? null : d.ate,
     hora: d.hora,

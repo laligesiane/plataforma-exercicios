@@ -1777,6 +1777,18 @@ export const es: Dicionario = {
     paginaNoAr: "Página guardada y publicada en repasa.com.br/p/{apelido}.",
   },
   cores: { menta: "Menta", azul: "Azul", roxo: "Morado", coral: "Coral", ambar: "Ámbar", rosa: "Rosa" },
+  ics: {
+    aula: "Clase",
+    turma: "Clase",
+    entregar: "Entregar: {titulo}",
+    atividadeNaRepasa: "Actividad en Repasa",
+    calendarioTurma: "Calendario de la clase {turma} en Repasa",
+    aulaDaTurma: "Clase de {turma} en Repasa",
+    minhaAgenda: "Mi agenda en Repasa",
+    aulasNaRepasa: "Clases en Repasa",
+    feito: "Hecho",
+    nota: "Nota: {nota}",
+  },
   palavrao: {
     aviso: "Este texto tiene una palabra que no está permitida en Repasa: “{palavra}”. Cámbiala para guardar.",
   },

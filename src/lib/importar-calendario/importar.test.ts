@@ -101,7 +101,12 @@ describe("lerTexto", () => {
 describe("calendário em PDF com colunas lado a lado", () => {
   // Formato comum de faculdade: grade dos meses à esquerda, cronograma à direita
   // e uma tabela de feriados com o mês numa coluna, centralizado nas suas linhas.
-  const item = (str: string, x: number, y: number, width: number, height = 9) => ({ str, transform: [height, 0, 0, height, x, y], width, height });
+  const item = (str: string, x: number, y: number, width: number, height = 9) => ({
+    str,
+    transform: [height, 0, 0, height, x, y],
+    width,
+    height,
+  });
   const pagina = [
     item("Calendário Acadêmico - 2026.2", 335, 691, 250, 18),
     item("JULHO", 117, 616, 30),
@@ -228,5 +233,37 @@ describe("validarItensImportados", () => {
     expect(validarItensImportados([])).toHaveProperty("erro");
     expect(validarItensImportados([{ titulo: "", data: "2027-03-10", tipo: "prova" }])).toHaveProperty("erro");
     expect(validarItensImportados([{ titulo: "X", data: "2027-03-10", tipo: "festa" }])).toHaveProperty("erro");
+  });
+});
+
+describe("datas em espanhol e inglês", () => {
+  it("lê meses e ligações em espanhol", () => {
+    const itens = lerTexto(
+      "Calendario 2027\n15 de marzo: Inicio de clases\nDel 20 al 24 de abril - Semana de exámenes\n01/05 Feriado",
+      hoje,
+    );
+    expect(resumo(itens)).toEqual([
+      ["2027-03-15", "Inicio de clases", null, null, "aula"],
+      ["2027-04-20", "Semana de exámenes", "2027-04-24", null, "prova"],
+      ["2027-05-01", "Feriado", null, null, "sem_aula"],
+    ]);
+  });
+
+  it("lê mês/dia, nomes de meses e horário am/pm em inglês", () => {
+    const itens = lerTexto(
+      "03/15/2027 - Classes start\n04/20/2027 to 04/24/2027 - Exam week\nMay 3, 2027 at 2pm: Project due\nJune 10 - Holiday",
+      hoje,
+      "md",
+    );
+    expect(resumo(itens)).toEqual([
+      ["2027-03-15", "Classes start", null, null, "aula"],
+      ["2027-04-20", "Exam week", "2027-04-24", null, "prova"],
+      ["2027-05-03", "Project due", null, "14:00", "entrega"],
+      ["2027-06-10", "Holiday", null, null, "sem_aula"],
+    ]);
+  });
+
+  it("em português continua dia/mês", () => {
+    expect(resumo(lerTexto("03/04/2027 Prova", hoje))[0][0]).toBe("2027-04-03");
   });
 });

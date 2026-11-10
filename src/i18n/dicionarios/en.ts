@@ -1774,6 +1774,18 @@ export const en: Dicionario = {
     paginaNoAr: "Page saved and live at repasa.com.br/p/{apelido}.",
   },
   cores: { menta: "Mint", azul: "Blue", roxo: "Purple", coral: "Coral", ambar: "Amber", rosa: "Pink" },
+  ics: {
+    aula: "Class",
+    turma: "Class",
+    entregar: "Due: {titulo}",
+    atividadeNaRepasa: "Activity on Repasa",
+    calendarioTurma: "{turma} class calendar on Repasa",
+    aulaDaTurma: "{turma} class on Repasa",
+    minhaAgenda: "My calendar on Repasa",
+    aulasNaRepasa: "Classes on Repasa",
+    feito: "Done",
+    nota: "Grade: {nota}",
+  },
   palavrao: {
     aviso: "This text has a word that isn't allowed on Repasa: “{palavra}”. Change it to save.",
   },

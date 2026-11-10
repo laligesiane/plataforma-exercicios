@@ -37,8 +37,18 @@ function dois(n: number) {
 }
 
 /** Monta o .ics. `criadoEm` fixa a primeira semana; as próximas vêm do RRULE. */
-export function gerarIcs(eventos: EventoTurma[], nomeCalendario: string, agora = new Date(), unicos: EventoUnico[] = []) {
-  const carimboUtc = agora.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+export function gerarIcs(
+  eventos: EventoTurma[],
+  nomeCalendario: string,
+  agora = new Date(),
+  unicos: EventoUnico[] = [],
+  /** Descrição de cada aula; {turma} vira o nome da turma. */
+  aulaDaTurma = "Aula da turma {turma} na Repasa",
+) {
+  const carimboUtc = agora
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}/, "");
   // Primeira ocorrência: a semana de 05/01/2026 (segunda) serve de âncora fixa para todas as aulas.
   const ancora = Date.UTC(2026, 0, 4); // domingo
   const linhas = [
@@ -65,7 +75,7 @@ export function gerarIcs(eventos: EventoTurma[], nomeCalendario: string, agora =
       `DTEND;TZID=${e.fuso}:${local(fim)}`,
       `RRULE:FREQ=WEEKLY;BYDAY=${diasRRule[e.dia_semana]}`,
       `SUMMARY:${escapar(e.turma_nome)}`,
-      `DESCRIPTION:${escapar(`Aula da turma ${e.turma_nome} na Repasa`)}`,
+      `DESCRIPTION:${escapar(aulaDaTurma.replace("{turma}", e.turma_nome))}`,
       "END:VEVENT",
     );
   }
