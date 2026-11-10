@@ -2,6 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 import type { Correcao } from "@/components/exercicios/Producao";
+import { useDicionario } from "@/i18n/cliente";
 import { botaoPrimario, campo } from "@/components/ui/estilos";
 import { corrigirProducao } from "../../actions";
 
@@ -15,6 +16,7 @@ export function CorrigirProducao({
   inicial: Correcao | null;
 }) {
   const id = useId();
+  const t = useDicionario().respostasPro;
   const [avaliacao, setAvaliacao] = useState<Correcao["avaliacao"] | null>(inicial?.avaliacao ?? null);
   const [comentario, setComentario] = useState(inicial?.comentario ?? "");
   const [estado, setEstado] = useState<"novo" | "salvo" | "erro">(inicial && !inicial.anterior ? "salvo" : "novo");
@@ -26,7 +28,7 @@ export function CorrigirProducao({
     iniciar(async () => {
       const r = await corrigirProducao({ atividadeId, producaoId, avaliacao, comentario }).catch(() => ({
         ok: false as const,
-        erro: "Sem conexão. Tente de novo.",
+        erro: t.semConexao,
       }));
       if (r.ok) {
         setEstado("salvo");
@@ -38,18 +40,20 @@ export function CorrigirProducao({
     });
   }
 
-  const mudar = <T,>(f: (v: T) => void) => (v: T) => {
-    f(v);
-    setEstado("novo");
-  };
+  const mudar =
+    <T,>(f: (v: T) => void) =>
+    (v: T) => {
+      f(v);
+      setEstado("novo");
+    };
 
   return (
     <div className="mt-3 space-y-2">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Avaliação">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t.avaliacao}>
         {(
           [
-            ["muito_bem", "Muito bem", "border-certo bg-certo-fundo text-certo"],
-            ["refazer", "Pedir para refazer", "border-aviso bg-aviso-fundo text-aviso"],
+            ["muito_bem", t.muitoBem, "border-certo bg-certo-fundo text-certo"],
+            ["refazer", t.refazer, "border-aviso bg-aviso-fundo text-aviso"],
           ] as const
         ).map(([valor, texto, ativo]) => (
           <button
@@ -64,7 +68,7 @@ export function CorrigirProducao({
         ))}
       </div>
       <label htmlFor={id} className="sr-only">
-        Comentário para o aluno
+        {t.comentario}
       </label>
       <textarea
         id={id}
@@ -72,14 +76,14 @@ export function CorrigirProducao({
         onChange={(e) => mudar(setComentario)(e.target.value)}
         rows={3}
         maxLength={3000}
-        placeholder="Comentário para o aluno (opcional). Ex.: Muito bom! Só faltou explicar a segunda parte."
+        placeholder={t.comentarioPlaceholder}
         className={`${campo} bg-fundo`}
       />
       <div className="flex items-center gap-3">
         <button type="button" onClick={salvar} disabled={!avaliacao || salvando || estado === "salvo"} className={botaoPrimario}>
-          {salvando ? "Salvando…" : estado === "salvo" ? "Correção salva" : "Salvar correção"}
+          {salvando ? t.salvando : estado === "salvo" ? t.correcaoSalva : t.salvarCorrecao}
         </button>
-        {estado === "salvo" && <span className="text-sm font-semibold text-certo">✓ O aluno já vê.</span>}
+        {estado === "salvo" && <span className="text-sm font-semibold text-certo">{t.alunoJaVe}</span>}
         {erro && (
           <span role="alert" className="text-sm font-semibold text-erro">
             {erro}

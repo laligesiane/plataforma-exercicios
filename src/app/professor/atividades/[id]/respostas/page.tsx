@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
+import { fmt, LANG_HTML } from "@/i18n/config";
+import type { Dicionario } from "@/i18n/dicionarios/pt";
+import { obterDicionario, obterIdioma } from "@/i18n/servidor";
 import { normalizarBasico } from "@/lib/correcao/normalizar";
 import { carregarAtividade } from "@/lib/atividades/carregar";
 import { ehAutomatico, ehUuid, type ExercicioAutomatico as Exercicio } from "@/lib/atividades/modelo";
@@ -18,19 +21,31 @@ export default async function RespostasAtividade({ params }: { params: Promise<{
   if (!ehUuid(id)) notFound();
 
   const supabase = await criarClienteServidor();
+  const [d, idioma] = await Promise.all([obterDicionario(), obterIdioma()]);
+  const t = d.respostasPro;
   const [carregada, { data: respostas }, { data: atribuicoes }, { data: envios }, { data: duvidas }] = await Promise.all([
     carregarAtividade(id),
     supabase.from("resposta").select("aluno_id, item_id, valor, status").eq("atividade_id", id).order("criada_em"),
     supabase.from("atividade_turma").select("turma(nome, turma_aluno(perfil(id, nome, email)))").eq("atividade_id", id),
     supabase.from("envio").select("aluno_id, enviado_em").eq("atividade_id", id).order("enviado_em"),
-    supabase.from("duvida").select("id, aluno_id, exercicio_id, texto, resposta, criada_em").eq("atividade_id", id).order("criada_em", { ascending: false }),
+    supabase
+      .from("duvida")
+      .select("id, aluno_id, exercicio_id, texto, resposta, criada_em")
+      .eq("atividade_id", id)
+      .order("criada_em", { ascending: false }),
   ]);
 
   // Último envio de cada aluno (fica vazio se a tabela ainda não existir).
   const ultimoEnvio = new Map<string, string>();
   for (const e of envios ?? []) ultimoEnvio.set(e.aluno_id, e.enviado_em);
   const quando = (iso: string) =>
-    new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+    new Date(iso).toLocaleString(LANG_HTML[idioma], {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "America/Sao_Paulo",
+    });
   if (!carregada || carregada.atividade.professor_id !== professor.id) notFound();
 
   const { atividade } = carregada;
@@ -73,40 +88,40 @@ export default async function RespostasAtividade({ params }: { params: Promise<{
       <Cabecalho />
       <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
         <Link href={`/professor/atividades/${id}`} className="text-sm font-bold text-primaria hover:underline">
-          ← Voltar ao editor
+          {t.voltarEditor}
         </Link>
         <h1 className="mt-3 text-3xl font-extrabold tracking-tight">{atividade.titulo}</h1>
-        <p className="mt-2 text-tinta-suave">Respostas dos alunos. Conta a última tentativa de cada item.</p>
+        <p className="mt-2 text-tinta-suave">{t.subtitulo}</p>
         {temProducao && (
           <Link
             href={`/professor/atividades/${id}/producoes`}
             className="mt-4 inline-block rounded-full bg-primaria px-5 py-2 text-sm font-bold text-white hover:opacity-90"
           >
-            Corrigir produções escritas e orais →
+            {t.corrigirProducoes}
           </Link>
         )}
 
         {(duvidas ?? []).length > 0 && (
           <section id="duvidas" className="mt-8 rounded-2xl border border-linha p-5 sm:p-6">
             <h2 className="text-lg font-bold">
-              Dúvidas dos alunos{" "}
-              {(duvidas ?? []).some((d) => !d.resposta) && (
+              {t.duvidas}{" "}
+              {(duvidas ?? []).some((dv) => !dv.resposta) && (
                 <span className="rounded-full bg-aviso-fundo px-2.5 py-0.5 text-xs font-bold text-aviso">
-                  {(duvidas ?? []).filter((d) => !d.resposta).length} sem resposta
+                  {fmt(t.semResposta, { n: (duvidas ?? []).filter((dv) => !dv.resposta).length })}
                 </span>
               )}
             </h2>
             <ul className="mt-3 divide-y divide-linha">
-              {(duvidas ?? []).map((d) => {
-                const aluno = alunos.get(d.aluno_id);
-                const n = carregada.exercicios.findIndex((e) => e.id === d.exercicio_id) + 1;
+              {(duvidas ?? []).map((dv) => {
+                const aluno = alunos.get(dv.aluno_id);
+                const n = carregada.exercicios.findIndex((e) => e.id === dv.exercicio_id) + 1;
                 return (
-                  <li key={d.id} className="py-3 text-sm">
+                  <li key={dv.id} className="py-3 text-sm">
                     <p className="text-xs text-tinta-suave">
-                      {aluno?.nome ?? aluno?.email ?? "Aluno"} · exercício {n || "?"} · {quando(d.criada_em)}
+                      {aluno?.nome ?? aluno?.email ?? t.aluno} · {fmt(t.exercicioN, { n: n || "?" })} · {quando(dv.criada_em)}
                     </p>
-                    <p className="mt-1 font-semibold">{d.texto}</p>
-                    <ResponderDuvida id={d.id} atividadeId={id} resposta={d.resposta} />
+                    <p className="mt-1 font-semibold">{dv.texto}</p>
+                    <ResponderDuvida id={dv.id} atividadeId={id} resposta={dv.resposta} />
                   </li>
                 );
               })}
@@ -115,29 +130,27 @@ export default async function RespostasAtividade({ params }: { params: Promise<{
         )}
 
         <section className="mt-8 rounded-2xl border border-linha p-5 sm:p-6">
-          <h2 className="text-lg font-bold">Por aluno</h2>
+          <h2 className="text-lg font-bold">{t.porAluno}</h2>
           {linhas.length > 0 ? (
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="text-tinta-suave">
                   <tr>
-                    <th className="py-2 pr-3 font-semibold">Aluno</th>
-                    <th className="py-2 pr-3 font-semibold tabular-nums">Respondidos</th>
-                    <th className="py-2 pr-3 font-semibold tabular-nums">Certos</th>
-                    <th className="py-2 pr-3 font-semibold tabular-nums">Tentativas</th>
-                    <th className="py-2 font-semibold">Enviou</th>
+                    <th className="py-2 pr-3 font-semibold">{t.aluno}</th>
+                    <th className="py-2 pr-3 font-semibold tabular-nums">{t.respondidos}</th>
+                    <th className="py-2 pr-3 font-semibold tabular-nums">{t.certos}</th>
+                    <th className="py-2 pr-3 font-semibold tabular-nums">{t.tentativas}</th>
+                    <th className="py-2 font-semibold">{t.enviou}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-linha">
                   {linhas.map(({ aluno, respondidos, certos, tentativas }) => (
                     <tr key={aluno.id}>
                       <td className="py-2.5 pr-3">
-                        <span className="block font-semibold">{aluno.nome ?? "Sem nome"}</span>
+                        <span className="block font-semibold">{aluno.nome ?? t.semNome}</span>
                         <span className="block text-xs break-all text-tinta-suave">{aluno.email}</span>
                       </td>
-                      <td className="py-2.5 pr-3 tabular-nums">
-                        {respondidos} de {itens.length}
-                      </td>
+                      <td className="py-2.5 pr-3 tabular-nums">{fmt(t.deTotal, { n: respondidos, total: itens.length })}</td>
                       <td className="py-2.5 pr-3 font-bold tabular-nums">
                         {respondidos > 0 ? <span className={certos === respondidos ? "text-certo" : ""}>{certos}</span> : "–"}
                       </td>
@@ -151,20 +164,16 @@ export default async function RespostasAtividade({ params }: { params: Promise<{
               </table>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-tinta-suave">
-              Nenhum aluno recebeu esta atividade ainda. Marque uma turma no editor.
-            </p>
+            <p className="mt-2 text-sm text-tinta-suave">{t.nenhumAluno}</p>
           )}
         </section>
 
         <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
-          <h2 className="text-lg font-bold">Erros mais comuns</h2>
-          <p className="mt-1 text-sm text-tinta-suave">
-            Respostas erradas sem explicação própria aparecem marcadas. Vale adicioná-las como erro previsto.
-          </p>
+          <h2 className="text-lg font-bold">{t.errosComuns}</h2>
+          <p className="mt-1 text-sm text-tinta-suave">{t.errosComunsTexto}</p>
           <div className="mt-4 space-y-5">
             {exercicios.map((exercicio, i) => (
-              <ErrosDoExercicio key={exercicio.id} numero={i + 1} exercicio={exercicio} respostas={lista} />
+              <ErrosDoExercicio key={exercicio.id} numero={i + 1} exercicio={exercicio} respostas={lista} t={t} />
             ))}
           </div>
         </section>
@@ -173,7 +182,17 @@ export default async function RespostasAtividade({ params }: { params: Promise<{
   );
 }
 
-function ErrosDoExercicio({ numero, exercicio, respostas }: { numero: number; exercicio: Exercicio; respostas: Resposta[] }) {
+function ErrosDoExercicio({
+  numero,
+  exercicio,
+  respostas,
+  t,
+}: {
+  numero: number;
+  exercicio: Exercicio;
+  respostas: Resposta[];
+  t: Dicionario["respostasPro"];
+}) {
   return (
     <div>
       <h3 className="font-bold">
@@ -200,16 +219,16 @@ function ErrosDoExercicio({ numero, exercicio, respostas }: { numero: number; ex
                       <span
                         key={valor}
                         className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${prevista ? "bg-erro-fundo text-erro" : "bg-aviso-fundo text-aviso"}`}
-                        title={prevista ? "Erro previsto" : "Sem explicação própria"}
+                        title={prevista ? t.erroPrevisto : t.semExplicacao}
                       >
                         {texto} ×{vezes}
-                        {prevista ? "" : " · não previsto"}
+                        {prevista ? "" : t.naoPrevisto}
                       </span>
                     );
                   })}
                 </div>
               ) : (
-                <p className="mt-1 text-xs text-tinta-suave">Nenhum erro registrado.</p>
+                <p className="mt-1 text-xs text-tinta-suave">{t.nenhumErro}</p>
               )}
             </li>
           );
