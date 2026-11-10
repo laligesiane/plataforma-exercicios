@@ -10,45 +10,24 @@ import {
   type ReactNode,
 } from "react";
 import { campo as estiloCampo } from "@/components/ui/estilos";
+import { useDicionario, useIdioma } from "@/i18n/cliente";
+import { fmt, LANG_HTML } from "@/i18n/config";
 
 // Calendário da Repasa no lugar do seletor de data do navegador.
 // Guarda o valor como "AAAA-MM-DD", igual ao <input type="date">, então os formulários não mudam.
 
-const MESES = [
-  "janeiro",
-  "fevereiro",
-  "março",
-  "abril",
-  "maio",
-  "junho",
-  "julho",
-  "agosto",
-  "setembro",
-  "outubro",
-  "novembro",
-  "dezembro",
-];
-const DIAS_SEMANA = [
-  ["D", "domingo"],
-  ["S", "segunda"],
-  ["T", "terça"],
-  ["Q", "quarta"],
-  ["Q", "quinta"],
-  ["S", "sexta"],
-  ["S", "sábado"],
-] as const;
-
-const formatoBotao = new Intl.DateTimeFormat("pt-BR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-const formatoLongo = new Intl.DateTimeFormat("pt-BR", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
+/** Nomes de meses e dias e formatos de data no idioma do site. */
+function calendario(local: string) {
+  const mesFmt = new Intl.DateTimeFormat(local, { month: "long" });
+  const letraFmt = new Intl.DateTimeFormat(local, { weekday: "narrow" });
+  return {
+    meses: Array.from({ length: 12 }, (_, i) => mesFmt.format(new Date(2026, i, 1))),
+    // 2026-02-01 foi domingo.
+    letras: Array.from({ length: 7 }, (_, i) => letraFmt.format(new Date(2026, 1, 1 + i))),
+    formatoBotao: new Intl.DateTimeFormat(local, { day: "numeric", month: "short", year: "numeric" }),
+    formatoLongo: new Intl.DateTimeFormat(local, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+  };
+}
 
 function paraTexto(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -122,7 +101,7 @@ export function CampoData({
   min,
   max,
   required,
-  placeholder = "Escolher data",
+  placeholder,
   className = "",
 }: {
   id?: string;
@@ -137,6 +116,9 @@ export function CampoData({
   placeholder?: string;
   className?: string;
 }) {
+  const t = useDicionario().campoData;
+  const local = LANG_HTML[useIdioma()];
+  const { meses: MESES, letras, formatoBotao, formatoLongo } = useMemo(() => calendario(local), [local]);
   const controlado = value !== undefined;
   const [interno, setInterno] = useState(defaultValue);
   const valor = controlado ? value : interno;
@@ -283,7 +265,7 @@ export function CampoData({
         className={`${estiloCampo} flex items-center justify-between gap-2 text-left ${className}`}
       >
         <span className={selecionada ? "" : "text-tinta-suave"}>
-          {selecionada ? formatoBotao.format(selecionada) : placeholder}
+          {selecionada ? formatoBotao.format(selecionada) : (placeholder ?? t.escolher)}
         </span>
         <IconeCalendario className="size-5 shrink-0 text-primaria" />
       </button>
@@ -305,7 +287,7 @@ export function CampoData({
           id={idDialogo}
           role="dialog"
           aria-modal="false"
-          aria-label="Escolher data"
+          aria-label={t.escolher}
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.stopPropagation();
@@ -323,7 +305,7 @@ export function CampoData({
                   : setFoco(new Date(ano - 1, mes, 1))
               }
               disabled={modo === "dias" && mesAnteriorBloqueado}
-              aria-label={modo === "dias" ? "Mês anterior" : "Ano anterior"}
+              aria-label={modo === "dias" ? t.mesAnterior : t.anoAnterior}
               className={botaoSeta}
             >
               <IconeEsquerda />
@@ -333,8 +315,8 @@ export function CampoData({
               onClick={() => setModo(modo === "dias" ? "meses" : "dias")}
               aria-label={
                 modo === "dias"
-                  ? `${MESES[mes]} de ${ano}. Escolher outro mês ou ano`
-                  : `Voltar para os dias de ${MESES[mes]}`
+                  ? fmt(t.outroMes, { mes: MESES[mes], ano })
+                  : fmt(t.voltarDias, { mes: MESES[mes] })
               }
               className="flex items-center gap-1 rounded-full px-3 py-1.5 font-bold capitalize transition-colors hover:bg-primaria-suave hover:text-primaria focus-visible:outline-2 focus-visible:outline-primaria"
             >
@@ -353,7 +335,7 @@ export function CampoData({
                   : setFoco(new Date(ano + 1, mes, 1))
               }
               disabled={modo === "dias" && proximoMesBloqueado}
-              aria-label={modo === "dias" ? "Próximo mês" : "Próximo ano"}
+              aria-label={modo === "dias" ? t.proximoMes : t.proximoAno}
               className={botaoSeta}
             >
               <IconeDireita />
@@ -366,8 +348,8 @@ export function CampoData({
                 aria-hidden
                 className="grid grid-cols-7 text-center text-xs font-bold text-tinta-suave"
               >
-                {DIAS_SEMANA.map(([letra, nome]) => (
-                  <span key={nome} className="py-1">
+                {letras.map((letra, i) => (
+                  <span key={i} className="py-1">
                     {letra}
                   </span>
                 ))}
@@ -436,7 +418,7 @@ export function CampoData({
                 }}
                 className="rounded-full px-3 py-1.5 text-tinta-suave hover:bg-suave hover:text-tinta"
               >
-                Limpar
+                {t.limpar}
               </button>
             ) : (
               <span />
@@ -447,7 +429,7 @@ export function CampoData({
               disabled={foraDoLimite(hoje)}
               className="rounded-full bg-primaria-suave px-4 py-1.5 text-primaria hover:opacity-80 disabled:opacity-40"
             >
-              Hoje
+              {t.hoje}
             </button>
           </div>
         </div>
