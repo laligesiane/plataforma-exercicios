@@ -115,7 +115,8 @@ export const abasAluno: Item[] = [
 export const abasProfessor: Item[] = [
   { href: "/professor", chave: "turmas", icone: icones.turmas },
   { href: "/professor/atividades", chave: "atividades", icone: icones.atividades },
-  { href: "/biblioteca", chave: "biblioteca", icone: icones.resumos },
+  { href: "/professor/resumos", chave: "resumos", icone: icones.resumos },
+  { href: "/biblioteca", chave: "biblioteca", icone: icones.materias },
   { href: "/perfil", chave: "perfil", icone: icones.perfil },
 ];
 
