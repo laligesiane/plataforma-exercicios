@@ -481,9 +481,16 @@ export function datasPelaFrente<T extends Pick<ItemImportado, "data" | "ate">>(d
 }
 
 /** "15/03" ou "15/03 a 20/03", com horário se tiver. */
-export function quandoTexto(i: Pick<ItemImportado, "data" | "ate" | "hora">) {
-  const dia = i.ate ? `${formatarCurta(i.data)} a ${formatarCurta(i.ate)}` : formatarCurta(i.data);
-  return i.hora ? `${dia} às ${i.hora.slice(0, 5)}` : dia;
+export function quandoTexto(
+  i: Pick<ItemImportado, "data" | "ate" | "hora">,
+  t: { formatoDia: string; periodo: string; comHora: string } = { formatoDia: "{d}/{m}", periodo: "{de} a {ate}", comHora: "{dia} às {hora}" },
+) {
+  const curta = (data: string) => {
+    const [, m, d] = data.split("-");
+    return t.formatoDia.replace("{d}", d).replace("{m}", m);
+  };
+  const dia = i.ate ? t.periodo.replace("{de}", curta(i.data)).replace("{ate}", curta(i.ate)) : curta(i.data);
+  return i.hora ? t.comHora.replace("{dia}", dia).replace("{hora}", i.hora.slice(0, 5)) : dia;
 }
 
 /** Data da turma como evento do .ics. Período sem horário vira um evento de vários dias. */

@@ -1,6 +1,8 @@
 "use client";
 
 import { CampoData } from "@/components/ui/CampoData";
+import { useDicionario } from "@/i18n/cliente";
+import { fmt } from "@/i18n/config";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { Mensagem, type EstadoFormulario } from "@/components/ui/Mensagem";
 import { botaoIcone, botaoPrimario, botaoSecundario, botaoTexto, caixaMarcar, campo, rotulo } from "@/components/ui/estilos";
@@ -66,6 +68,7 @@ export function ImportarCalendario({
   pedirMateria?: boolean;
 }) {
   const id = useId();
+  const t = useDicionario().importarCal;
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
   const [texto, setTexto] = useState("");
   const [materia, setMateria] = useState("");
@@ -84,7 +87,7 @@ export function ImportarCalendario({
         ...i,
         uid: proximo.current++,
         incluir: !repetido && !passou,
-        aviso: repetido ? "Já está salvo" : passou ? "Já passou" : undefined,
+        aviso: repetido ? t.jaSalvo : passou ? t.jaPassou : undefined,
       };
     });
 
@@ -92,9 +95,7 @@ export function ImportarCalendario({
     if (itens.length === 0) {
       if (textoLido) setTexto(textoLido.slice(0, 50000));
       setEstado({
-        erro: textoLido
-          ? "Não achamos datas nesse arquivo. O texto dele está na caixa abaixo: dá para arrumar e tentar de novo."
-          : "Não achamos datas. Confira se o texto tem dias como 15/03, 15/03/2027 ou 15 de março.",
+        erro: textoLido ? t.semDatasArquivo : t.semDatas,
       });
       return;
     }
@@ -106,13 +107,11 @@ export function ImportarCalendario({
     setEstado(null);
     const nome = f.name.toLowerCase();
     if (f.type.startsWith("image/")) {
-      setEstado({
-        erro: "Ainda não dá para ler foto. Se tiver o calendário em PDF, envie o PDF. Se não, digite ou cole as datas na caixa abaixo.",
-      });
+      setEstado({ erro: t.foto });
       return;
     }
     if (f.size > 15 * 1024 * 1024) {
-      setEstado({ erro: "Arquivo grande demais (máximo 15 MB)." });
+      setEstado({ erro: t.grande });
       return;
     }
     setLendo(true);
@@ -121,9 +120,7 @@ export function ImportarCalendario({
         const { textoDoPdf } = await import("@/lib/importar-calendario/pdf");
         const lido = await textoDoPdf(f);
         if (!lido.trim()) {
-          setEstado({
-            erro: "Esse PDF parece ser uma foto escaneada, sem texto para ler. Digite ou cole as datas na caixa abaixo.",
-          });
+          setEstado({ erro: t.escaneado });
           return;
         }
         abrirRevisao(lerTexto(lido, hoje), lido);
@@ -132,7 +129,7 @@ export function ImportarCalendario({
         abrirRevisao(nome.endsWith(".ics") ? lerIcs(conteudo) : lerCalendario(conteudo, hoje), conteudo);
       }
     } catch {
-      setEstado({ erro: "Não conseguimos abrir esse arquivo. Tente outro, ou cole o texto na caixa abaixo." });
+      setEstado({ erro: t.erroArquivo });
     } finally {
       setLendo(false);
       if (arquivo.current) arquivo.current.value = "";
@@ -166,10 +163,7 @@ export function ImportarCalendario({
   if (!linhas) {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-tinta-suave">
-          Envie o calendário acadêmico ou cole o texto dele. A Repasa encontra as datas e mostra tudo para você conferir.
-          Nada é salvo antes da sua revisão.
-        </p>
+        <p className="text-sm text-tinta-suave">{t.intro}</p>
         <div>
           <input
             ref={arquivo}
@@ -184,30 +178,27 @@ export function ImportarCalendario({
             className={`${botaoSecundario} inline-flex cursor-pointer items-center gap-2 ${lendo ? "pointer-events-none opacity-60" : ""}`}
           >
             <IconeEnviar />
-            {lendo ? "Lendo o arquivo..." : "Enviar arquivo (PDF ou .ics)"}
+            {lendo ? t.lendo : t.enviarArquivo}
           </label>
-          <p className="mt-2 text-xs text-tinta-suave">
-            O .ics sai do Google Agenda, do Outlook ou do sistema da faculdade (procure &quot;exportar&quot; ou
-            &quot;assinar&quot;). O PDF é lido aqui mesmo no seu aparelho.
-          </p>
+          <p className="mt-2 text-xs text-tinta-suave">{t.dicaArquivo}</p>
         </div>
         <div>
           <label htmlFor={`${id}-texto`} className={rotulo}>
-            Ou cole o texto do calendário
+            {t.colar}
           </label>
           <textarea
             id={`${id}-texto`}
             rows={6}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder={"Ex.:\n15/02 - Início das aulas\n20 a 24/04 - Semana de provas\n21/04 - Feriado"}
+            placeholder={t.colarExemplo}
             className={campo}
           />
         </div>
         <Mensagem estado={estado} />
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={!texto.trim()} onClick={() => abrirRevisao(lerCalendario(texto, hoje))} className={botaoPrimario}>
-            Encontrar as datas
+            {t.encontrar}
           </button>
           <button
             type="button"
@@ -218,7 +209,7 @@ export function ImportarCalendario({
               novaLinha();
             }}
           >
-            Prefiro digitar uma a uma
+            {t.digitar}
           </button>
         </div>
       </div>
@@ -232,22 +223,21 @@ export function ImportarCalendario({
           <IconeRevisar />
         </span>
         <p className="text-sm">
-          <strong>Confira antes de salvar.</strong> {linhas.length} {linhas.length === 1 ? "data" : "datas"} na lista. Arrume o que
-          estiver errado e desmarque o que não quiser. O que já passou ou já está salvo vem desmarcado.
+          <strong>{t.confira}</strong> {linhas.length === 1 ? t.naLista1 : fmt(t.naListaN, { n: linhas.length })} {t.confiraTexto}
         </p>
       </div>
 
       {pedirMateria && (
         <div>
           <label htmlFor={`${id}-materia`} className={rotulo}>
-            Matéria ou lugar <span className="font-normal text-tinta-suave">(opcional, vale para todas)</span>
+            {t.materia} <span className="font-normal text-tinta-suave">{t.materiaOpcional}</span>
           </label>
           <input
             id={`${id}-materia`}
             value={materia}
             maxLength={100}
             onChange={(e) => setMateria(e.target.value)}
-            placeholder="Ex.: Faculdade, Cálculo"
+            placeholder={t.materiaExemplo}
             className={campo}
           />
         </div>
@@ -255,14 +245,14 @@ export function ImportarCalendario({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span className="font-bold">
-          {marcadas.length} de {linhas.length} marcadas
+          {fmt(t.marcadas, { n: marcadas.length, total: linhas.length })}
         </span>
         <span className="flex gap-4">
           <button type="button" className={botaoTexto} onClick={() => setLinhas(linhas.map((l) => ({ ...l, incluir: true })))}>
-            Marcar todas
+            {t.marcarTodas}
           </button>
           <button type="button" className={botaoTexto} onClick={() => setLinhas(linhas.map((l) => ({ ...l, incluir: false })))}>
-            Desmarcar todas
+            {t.desmarcarTodas}
           </button>
         </span>
       </div>
@@ -281,25 +271,25 @@ export function ImportarCalendario({
                   checked={l.incluir}
                   onChange={(e) => mudar(l.uid, { incluir: e.target.checked })}
                   className={caixaMarcar}
-                  aria-label={`Salvar a linha ${n + 1}`}
+                  aria-label={fmt(t.salvarLinha, { n: n + 1 })}
                 />
                 <label htmlFor={`${p}-titulo`} className="sr-only">
-                  Nome da linha {n + 1}
+                  {fmt(t.nomeLinha, { n: n + 1 })}
                 </label>
                 <input
                   id={`${p}-titulo`}
                   value={l.titulo}
                   maxLength={200}
                   onChange={(e) => mudar(l.uid, { titulo: e.target.value })}
-                  placeholder="Nome (ex.: Prova 1)"
+                  placeholder={t.nomeExemplo}
                   className={`${campo} font-bold`}
                 />
                 <button
                   type="button"
                   className={botaoIcone}
                   onClick={() => setLinhas(linhas.filter((x) => x.uid !== l.uid))}
-                  aria-label={`Tirar a linha ${n + 1}`}
-                  title="Tirar da lista"
+                  aria-label={fmt(t.tirarLinha, { n: n + 1 })}
+                  title={t.tirarDaLista}
                 >
                   <IconeLixo />
                 </button>
@@ -308,7 +298,7 @@ export function ImportarCalendario({
               <div className="mt-3 grid grid-cols-2 gap-3 sm:ml-7.5 sm:grid-cols-4">
                 <div className="col-span-2 sm:col-span-1">
                   <label htmlFor={`${p}-tipo`} className="mb-1 block text-xs font-bold">
-                    Tipo
+                    {t.tipo}
                   </label>
                   <select
                     id={`${p}-tipo`}
@@ -316,22 +306,22 @@ export function ImportarCalendario({
                     onChange={(e) => mudar(l.uid, { tipo: e.target.value as TipoImportado })}
                     className={campo}
                   >
-                    {tiposImportados.map((t) => (
-                      <option key={t.valor} value={t.valor}>
-                        {t.rotulo}
+                    {tiposImportados.map((tp) => (
+                      <option key={tp.valor} value={tp.valor}>
+                        {t.tipos[tp.valor]}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <label htmlFor={`${p}-data`} className="mb-1 block text-xs font-bold">
-                    Dia
+                    {t.dia}
                   </label>
                   <CampoData id={`${p}-data`} value={l.data} onChange={(v) => mudar(l.uid, { data: v })} required />
                 </div>
                 <div>
                   <label htmlFor={`${p}-ate`} className="mb-1 block text-xs font-bold">
-                    Até <span className="font-normal text-tinta-suave">(se for período)</span>
+                    {t.ate} <span className="font-normal text-tinta-suave">{t.sePeriodo}</span>
                   </label>
                   <CampoData
                     id={`${p}-ate`}
@@ -342,7 +332,7 @@ export function ImportarCalendario({
                 </div>
                 <div>
                   <label htmlFor={`${p}-hora`} className="mb-1 block text-xs font-bold">
-                    Horário <span className="font-normal text-tinta-suave">(opcional)</span>
+                    {t.horario} <span className="font-normal text-tinta-suave">{t.opcional}</span>
                   </label>
                   <input
                     id={`${p}-hora`}
@@ -361,7 +351,7 @@ export function ImportarCalendario({
       {linhas.length < MAX_ITENS && (
         <button type="button" onClick={novaLinha} className={`${botaoSecundario} inline-flex items-center gap-1.5`}>
           <IconeMais />
-          Adicionar linha
+          {t.adicionarLinha}
         </button>
       )}
 
@@ -369,10 +359,10 @@ export function ImportarCalendario({
       <div className="flex flex-wrap items-center gap-3 border-t border-linha pt-4">
         <button type="button" disabled={salvando || marcadas.length === 0} onClick={enviar} className={botaoPrimario}>
           {salvando
-            ? "Salvando..."
+            ? t.salvando
             : marcadas.length === 0
-              ? "Marque o que quer salvar"
-              : `Salvar ${marcadas.length} ${marcadas.length === 1 ? "data" : "datas"} ${ondeSalva}`}
+              ? t.marqueAlgo
+              : fmt(marcadas.length === 1 ? t.salvar1 : t.salvarN, { n: marcadas.length, onde: ondeSalva })}
         </button>
         <button
           type="button"
@@ -383,7 +373,7 @@ export function ImportarCalendario({
             setEstado(null);
           }}
         >
-          Voltar sem salvar
+          {t.voltarSemSalvar}
         </button>
       </div>
     </div>

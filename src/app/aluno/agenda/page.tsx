@@ -114,7 +114,7 @@ export default async function AgendaDoAluno() {
                     {d.datas.tiposCalendario[dt.tipo]} · {nomeTurma.get(dt.turma_id)}
                   </span>
                 </span>
-                <span className="text-sm font-semibold text-primaria">{quandoTexto(dt)}</span>
+                <span className="text-sm font-semibold text-primaria">{quandoTexto(dt, d.importarCal)}</span>
               </li>
             ))}
           </ul>

@@ -2,9 +2,10 @@
 
 import { useEffect } from "react";
 import { botaoPrimario, botaoSecundario } from "@/components/ui/estilos";
+import type { Dicionario } from "@/i18n/dicionarios/pt";
 
 /** Barra que some no PDF. Abre a janela de impressão sozinha quando a página termina de carregar. */
-export function BarraImpressao() {
+export function BarraImpressao({ t }: { t: Dicionario["pdf"] }) {
   useEffect(() => {
     let cancelado = false;
     document.fonts.ready.then(() => {
@@ -19,7 +20,8 @@ export function BarraImpressao() {
     <div className="sticky top-0 z-10 border-b border-linha bg-suave print:hidden">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 px-4 py-3">
         <p className="text-sm text-tinta-suave">
-          Na janela de impressão, escolha <strong className="text-tinta">Salvar como PDF</strong>.
+          {t.instrucaoAntes} <strong className="text-tinta">{t.salvarComoPdf}</strong>
+          {t.instrucaoDepois}
         </p>
         <div className="flex gap-2">
           <button type="button" onClick={() => {
@@ -27,10 +29,10 @@ export function BarraImpressao() {
               window.close();
               setTimeout(() => history.back(), 150);
             }} className={botaoSecundario}>
-            Voltar
+            {t.voltar}
           </button>
           <button type="button" onClick={() => window.print()} className={`${botaoPrimario} py-1.5 text-sm`}>
-            Salvar como PDF
+            {t.salvarComoPdf}
           </button>
         </div>
       </div>

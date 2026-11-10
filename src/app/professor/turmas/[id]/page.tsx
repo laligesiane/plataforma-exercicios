@@ -25,7 +25,7 @@ import { FormularioConvite } from "./FormularioConvite";
 import { FormularioHorario } from "./FormularioHorario";
 import { PedidosAula, type PedidoDaTurma } from "./PedidosAula";
 import { ImportarCalendario } from "@/components/ImportarCalendario";
-import { camposDataTurma, datasPelaFrente, quandoTexto, rotuloTipoImportado, type DataTurma } from "@/lib/importar-calendario";
+import { camposDataTurma, datasPelaFrente, quandoTexto, type DataTurma } from "@/lib/importar-calendario";
 import { apagarDataTurma, importarDatasTurma } from "./actions-calendario";
 
 type Aluno = { id: string; nome: string | null; email: string };
@@ -156,7 +156,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                   <span>
                     <span className="block font-semibold">{dt.titulo}</span>
                     <span className="text-sm text-tinta-suave">
-                      {rotuloTipoImportado[dt.tipo]} · {quandoTexto(dt)}
+                      {d.importarCal.tiposCurtos[dt.tipo]} · {quandoTexto(dt, d.importarCal)}
                     </span>
                   </span>
                   <BotaoExcluir
@@ -177,7 +177,7 @@ export default async function PaginaTurma({ params }: { params: Promise<{ id: st
                 hoje={hoje}
                 existentes={datasTurma}
                 salvar={importarDatasTurma.bind(null, turma.id)}
-                ondeSalva="na turma"
+                ondeSalva={d.importarCal.naTurma}
               />
             </div>
           </details>

@@ -9,6 +9,8 @@ import { obterPerfil } from "@/lib/perfil";
 import { camposResumo, documentoDoResumo, lerCorResumo, tituloResumo, type Resumo } from "@/lib/resumos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { BarraImpressao } from "./BarraImpressao";
+import { LANG_HTML } from "@/i18n/config";
+import { obterDicionario, obterIdioma } from "@/i18n/servidor";
 
 type Incluir = "resumo" | "mapa" | "tudo";
 
@@ -25,8 +27,9 @@ async function carregar(id: string) {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const data = await carregar((await params).id);
+  const t = (await obterDicionario()).pdf;
   // O título vira o nome sugerido do arquivo PDF.
-  return { title: data ? `${tituloResumo(data as unknown as Resumo)} – Repasa` : "Resumo – Repasa" };
+  return { title: data ? `${tituloResumo(data as unknown as Resumo)} – Repasa` : `${t.tituloPadrao} – Repasa` };
 }
 
 export default async function ResumoEmPdf({
@@ -41,6 +44,9 @@ export default async function ResumoEmPdf({
   const data = await carregar(id);
   if (!data) notFound();
 
+  const [d, idioma] = await Promise.all([obterDicionario(), obterIdioma()]);
+  const t = d.pdf;
+  const locale = LANG_HTML[idioma];
   const resumo = data as unknown as Resumo;
   const turma = data.turma as unknown as { nome: string } | null;
   const aula = data.aula as unknown as { data: string; titulo: string } | null;
@@ -48,7 +54,7 @@ export default async function ResumoEmPdf({
   const subtitulo = [
     materia?.nome,
     turma?.nome,
-    aula && (aula.titulo.trim() ? `${aula.titulo} · ${formatarData(aula.data)}` : tituloAula(aula)),
+    aula && (aula.titulo.trim() ? `${aula.titulo} · ${formatarData(aula.data, locale)}` : tituloAula(aula, d.datas, locale)),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -63,7 +69,7 @@ export default async function ResumoEmPdf({
 
   return (
     <>
-      <BarraImpressao />
+      <BarraImpressao t={t} />
       <main className="mx-auto w-full max-w-3xl px-4 pt-8 pb-16 print:max-w-none print:p-0">
         <p className="text-sm font-extrabold text-primaria">Repasa</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-tight print:mt-0.5 print:text-[20pt]">{tituloResumo(resumo)}</h1>
@@ -77,14 +83,14 @@ export default async function ResumoEmPdf({
 
         {mostrarMapa && (
           <section className={mostrarTexto ? "folha-paisagem mt-10 print:mt-0" : "folha-paisagem mt-8 print:mt-4"}>
-            {mostrarTexto && <h2 className="mb-4 text-xl font-extrabold print:mb-2 print:text-[14pt]">Mapa mental</h2>}
+            {mostrarTexto && <h2 className="mb-4 text-xl font-extrabold print:mb-2 print:text-[14pt]">{t.mapaMental}</h2>}
             <MapaMental mapa={mapa!} titulo={tituloResumo(resumo)} impressao />
           </section>
         )}
 
         {!mostrarTexto && !mostrarMapa && (
           <p className="mt-8 text-tinta-suave">
-            {incluir === "mapa" ? "Este resumo ainda não tem mapa mental." : "Este resumo ainda não tem texto."}
+            {incluir === "mapa" ? t.semMapa : t.semTexto}
           </p>
         )}
       </main>
