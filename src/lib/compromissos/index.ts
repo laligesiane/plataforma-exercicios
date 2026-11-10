@@ -91,8 +91,11 @@ export function atrasado(c: Pick<Compromisso, "data" | "feito">, hoje: string) {
 }
 
 /** Compromisso como evento do .ics: "✓" no título quando feito, nota e anotação na descrição. */
-export function eventoDoCompromisso(c: Compromisso): EventoUnico {
-  const titulo = `${c.feito ? "✓ " : ""}${rotuloTipo[c.tipo]}: ${c.titulo}${c.materia ? ` (${c.materia})` : ""}`;
-  const descricao = [c.feito ? "Feito" : "", c.nota ? `Nota: ${c.nota}` : "", c.anotacao].filter(Boolean).join("\n");
+export function eventoDoCompromisso(
+  c: Compromisso,
+  t: { tipos: Record<TipoCompromisso, string>; feito: string; nota: string } = { tipos: rotuloTipo, feito: "Feito", nota: "Nota: {nota}" },
+): EventoUnico {
+  const titulo = `${c.feito ? "✓ " : ""}${t.tipos[c.tipo]}: ${c.titulo}${c.materia ? ` (${c.materia})` : ""}`;
+  const descricao = [c.feito ? t.feito : "", c.nota ? t.nota.replace("{nota}", c.nota) : "", c.anotacao].filter(Boolean).join("\n");
   return { id: `compromisso-${c.id}`, titulo, descricao, data: c.data, hora: c.hora, duracao_min: 60 };
 }

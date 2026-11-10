@@ -1,7 +1,7 @@
 "use client";
 
 import { CampoData } from "@/components/ui/CampoData";
-import { useDicionario } from "@/i18n/cliente";
+import { useDicionario, useIdioma } from "@/i18n/cliente";
 import { fmt } from "@/i18n/config";
 import { useId, useRef, useState, useTransition, type ReactNode } from "react";
 import { Mensagem, type EstadoFormulario } from "@/components/ui/Mensagem";
@@ -69,6 +69,8 @@ export function ImportarCalendario({
 }) {
   const id = useId();
   const t = useDicionario().importarCal;
+  // Em inglês "03/04" é 4 de março; em português e espanhol, 3 de abril.
+  const ordem = useIdioma() === "en" ? "md" : "dm";
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
   const [texto, setTexto] = useState("");
   const [materia, setMateria] = useState("");
@@ -123,10 +125,10 @@ export function ImportarCalendario({
           setEstado({ erro: t.escaneado });
           return;
         }
-        abrirRevisao(lerTexto(lido, hoje), lido);
+        abrirRevisao(lerTexto(lido, hoje, ordem), lido);
       } else {
         const conteudo = await f.text();
-        abrirRevisao(nome.endsWith(".ics") ? lerIcs(conteudo) : lerCalendario(conteudo, hoje), conteudo);
+        abrirRevisao(nome.endsWith(".ics") ? lerIcs(conteudo) : lerCalendario(conteudo, hoje, ordem), conteudo);
       }
     } catch {
       setEstado({ erro: t.erroArquivo });
@@ -197,7 +199,7 @@ export function ImportarCalendario({
         </div>
         <Mensagem estado={estado} />
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!texto.trim()} onClick={() => abrirRevisao(lerCalendario(texto, hoje))} className={botaoPrimario}>
+          <button type="button" disabled={!texto.trim()} onClick={() => abrirRevisao(lerCalendario(texto, hoje, ordem))} className={botaoPrimario}>
             {t.encontrar}
           </button>
           <button
