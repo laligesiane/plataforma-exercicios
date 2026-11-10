@@ -1,5 +1,6 @@
 "use server";
 
+import { obterDicionario } from "@/i18n/servidor";
 import { obterIdioma } from "@/i18n/servidor";
 import { textosDoObjeto } from "@/lib/palavroes";
 import { avisoPalavrao } from "@/lib/palavroes/servidor";
@@ -24,6 +25,8 @@ import { mensagemDeLimite } from "@/lib/limites";
 import { exigirPapel } from "@/lib/perfil";
 import { ordemNoFim } from "@/lib/trilha";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+
+const tx = async () => (await obterDicionario()).erros;
 
 /** Cria um rascunho e abre o editor. Usa a matéria (ou os idiomas) da primeira turma, se houver. */
 export async function criarAtividade() {
@@ -69,30 +72,30 @@ export async function salvarAtividade(dados: DadosAtividade): Promise<ResultadoS
   await exigirPapel("professor");
   const { atividade } = dados;
 
-  if (!niveis.includes(atividade.nivel)) return { ok: false, erro: "Nível inválido." };
-  if (!(atividade.categoria in categorias)) return { ok: false, erro: "Categoria inválida." };
+  if (!niveis.includes(atividade.nivel)) return { ok: false, erro: (await tx()).nivelInvalido };
+  if (!(atividade.categoria in categorias)) return { ok: false, erro: (await tx()).categoriaInvalida };
   const etapa = atividade.etapa ?? "";
-  if (etapa !== "" && !ehEtapa(etapa)) return { ok: false, erro: "Etapa de ensino inválida." };
+  if (etapa !== "" && !ehEtapa(etapa)) return { ok: false, erro: (await tx()).etapaInvalida };
   const temas = Array.isArray(atividade.temas) ? normalizarTemas(atividade.temas) : [];
   const materia = typeof atividade.materia === "string" ? atividade.materia.trim().slice(0, 60) : "";
   const idiomaEnsinado = atividade.idioma_ensinado;
   const idiomaInstrucao = atividade.idioma_instrucao;
   if (materia) {
-    if (idiomaEnsinado !== null || idiomaInstrucao !== null) return { ok: false, erro: "Dados inválidos. Recarregue a página." };
+    if (idiomaEnsinado !== null || idiomaInstrucao !== null) return { ok: false, erro: (await tx()).dadosInvalidos };
   } else if (typeof atividade.materia === "string" && atividade.materia.trim() === "" && idiomaEnsinado === null) {
-    return { ok: false, erro: "Escreva o nome da matéria." };
+    return { ok: false, erro: (await tx()).escrevaMateria };
   } else if (!ehIdioma(idiomaEnsinado ?? "") || !ehIdioma(idiomaInstrucao ?? "")) {
-    return { ok: false, erro: "Escolha os dois idiomas." };
+    return { ok: false, erro: (await tx()).doisIdiomas };
   }
   if (!ehUuid(atividade.id) || !Array.isArray(dados.turmas) || !dados.turmas.every(ehUuid)) {
-    return { ok: false, erro: "Dados inválidos. Recarregue a página." };
+    return { ok: false, erro: (await tx()).dadosInvalidos };
   }
   if (!Array.isArray(dados.exercicios) || !dados.exercicios.every(ehExercicio)) {
-    return { ok: false, erro: "Os exercícios vieram num formato inesperado. Recarregue a página." };
+    return { ok: false, erro: (await tx()).formatoInesperado };
   }
 
   const prazo = atividade.prazo ?? null;
-  if (prazo !== null && !dataValida(prazo)) return { ok: false, erro: "Prazo inválido." };
+  if (prazo !== null && !dataValida(prazo)) return { ok: false, erro: (await tx()).prazoInvalido };
 
   const exercicios = dados.exercicios.map(limparExercicio);
   const titulo = atividade.titulo.trim();
@@ -100,7 +103,7 @@ export async function salvarAtividade(dados: DadosAtividade): Promise<ResultadoS
   if (atividade.publicada) {
     const problemas = problemasDaAtividade(titulo, exercicios);
     if (problemas.length > 0) {
-      return { ok: false, erro: "Falta pouco para publicar. Corrija os pontos abaixo ou salve como rascunho.", problemas };
+      return { ok: false, erro: (await tx()).faltaPublicar, problemas };
     }
   }
 
@@ -129,7 +132,7 @@ export async function salvarAtividade(dados: DadosAtividade): Promise<ResultadoS
     .eq("id", atividade.id)
     .select("id")
     .maybeSingle();
-  if (error || !salva) return { ok: false, erro: "Não foi possível salvar a atividade." };
+  if (error || !salva) return { ok: false, erro: (await tx()).naoSalvouAtividade };
 
   // Exercícios: grava os atuais e apaga os que saíram.
   const linhas = exercicios.map((e, ordem) => ({
@@ -144,14 +147,14 @@ export async function salvarAtividade(dados: DadosAtividade): Promise<ResultadoS
   }));
   if (linhas.length > 0) {
     const { error: erroExercicios } = await supabase.from("exercicio").upsert(linhas);
-    if (erroExercicios) return { ok: false, erro: "Não foi possível salvar os exercícios." };
+    if (erroExercicios) return { ok: false, erro: (await tx()).naoSalvouExercicios };
   }
 
   const ids = exercicios.map((e) => e.id);
   let apagar = supabase.from("exercicio").delete().eq("atividade_id", atividade.id);
   if (ids.length > 0) apagar = apagar.not("id", "in", `(${ids.join(",")})`);
   const { error: erroApagar } = await apagar;
-  if (erroApagar) return { ok: false, erro: "Não foi possível remover exercícios apagados." };
+  if (erroApagar) return { ok: false, erro: (await tx()).naoRemoveuExercicios };
 
   // Turmas: liga as marcadas e desliga as outras.
   const { data: atuais } = await supabase.from("atividade_turma").select("turma_id").eq("atividade_id", atividade.id);
@@ -196,9 +199,9 @@ export type NovaCorrecao = {
 export async function corrigirProducao(c: NovaCorrecao): Promise<{ ok: true; corrigidaEm: string } | { ok: false; erro: string }> {
   await exigirPapel("professor");
   if (!ehUuid(c.atividadeId) || !Number.isInteger(c.producaoId) || c.producaoId <= 0) {
-    return { ok: false, erro: "Dados inválidos. Recarregue a página." };
+    return { ok: false, erro: (await tx()).dadosInvalidos };
   }
-  if (c.avaliacao !== "muito_bem" && c.avaliacao !== "refazer") return { ok: false, erro: "Escolha uma avaliação." };
+  if (c.avaliacao !== "muito_bem" && c.avaliacao !== "refazer") return { ok: false, erro: (await tx()).escolhaAvaliacao };
   const comentario = typeof c.comentario === "string" ? c.comentario.trim().slice(0, 3000) : "";
   const palavrao = await avisoPalavrao(comentario);
   if (palavrao) return { ok: false, erro: palavrao };
@@ -209,7 +212,7 @@ export async function corrigirProducao(c: NovaCorrecao): Promise<{ ok: true; cor
     { producao_id: c.producaoId, atividade_id: c.atividadeId, avaliacao: c.avaliacao, comentario, corrigida_em: corrigidaEm },
     { onConflict: "producao_id" },
   );
-  if (error) return { ok: false, erro: "Não foi possível salvar a correção. Tente de novo." };
+  if (error) return { ok: false, erro: (await tx()).naoSalvouCorrecao };
 
   revalidatePath(`/professor/atividades/${c.atividadeId}/producoes`);
   revalidatePath(`/atividades/${c.atividadeId}`);
@@ -266,8 +269,8 @@ export async function responderDuvida(_estado: { erro?: string; ok?: boolean } |
   const id = Number(formData.get("id"));
   const atividadeId = String(formData.get("atividade_id") ?? "");
   const resposta = String(formData.get("resposta") ?? "").trim().slice(0, 2000);
-  if (!Number.isSafeInteger(id) || !ehUuid(atividadeId)) return { erro: "Recarregue a página." };
-  if (!resposta) return { erro: "Escreva a resposta." };
+  if (!Number.isSafeInteger(id) || !ehUuid(atividadeId)) return { erro: (await tx()).recarregue };
+  if (!resposta) return { erro: (await tx()).escrevaResposta };
   const palavrao = await avisoPalavrao(resposta);
   if (palavrao) return { erro: palavrao };
 
@@ -278,7 +281,7 @@ export async function responderDuvida(_estado: { erro?: string; ok?: boolean } |
     .eq("id", id)
     .select("id")
     .maybeSingle();
-  if (error || !data) return { erro: "Não foi possível salvar a resposta." };
+  if (error || !data) return { erro: (await tx()).naoSalvouResposta };
   revalidatePath(`/professor/atividades/${atividadeId}/respostas`);
   return { ok: true };
 }

@@ -1,11 +1,14 @@
 "use server";
 
+import { obterDicionario } from "@/i18n/servidor";
 import { avisoPalavrao } from "@/lib/palavroes/servidor";
 import { revalidatePath } from "next/cache";
 import type { EstadoFormulario } from "@/components/ui/Mensagem";
 import { dataValida } from "@/lib/aulas";
 import { exigirPapel } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+
+const tx = async () => (await obterDicionario()).erros;
 
 function texto(formData: FormData, campo: string, max: number) {
   return String(formData.get(campo) ?? "").trim().slice(0, max);
@@ -18,7 +21,7 @@ export async function salvarAula(_estado: EstadoFormulario, formData: FormData):
   const id = String(formData.get("id") ?? "");
   const turmaId = String(formData.get("turma_id") ?? "");
   const data = String(formData.get("data") ?? "");
-  if (!dataValida(data)) return { erro: "Escolha a data da aula." };
+  if (!dataValida(data)) return { erro: (await tx()).dataAula };
 
   const valores = {
     data,
@@ -28,7 +31,7 @@ export async function salvarAula(_estado: EstadoFormulario, formData: FormData):
     tarefa: texto(formData, "tarefa", 3000),
   };
   if (!valores.titulo && !valores.resumo && !valores.proximos_passos && !valores.tarefa) {
-    return { erro: "Escreva ao menos o que foi visto na aula." };
+    return { erro: (await tx()).escrevaAula };
   }
   const palavrao = await avisoPalavrao(valores.titulo, valores.resumo, valores.proximos_passos, valores.tarefa);
   if (palavrao) return { erro: palavrao };
@@ -40,11 +43,11 @@ export async function salvarAula(_estado: EstadoFormulario, formData: FormData):
         .update({ ...valores, atualizada_em: new Date().toISOString() })
         .eq("id", id)
     : await supabase.from("aula").insert({ turma_id: turmaId, ...valores });
-  if (error) return { erro: "Não foi possível salvar a aula." };
+  if (error) return { erro: (await tx()).naoSalvouAula };
 
   revalidatePath(`/professor/turmas/${turmaId}`);
   revalidatePath("/aluno");
-  return { sucesso: id ? "Aula atualizada." : "Aula registrada. Os alunos já podem ver o resumo." };
+  return { sucesso: id ? (await tx()).aulaAtualizada : (await tx()).aulaRegistrada };
 }
 
 export async function apagarAula(formData: FormData) {
