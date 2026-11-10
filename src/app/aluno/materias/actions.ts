@@ -1,5 +1,7 @@
 "use server";
 
+import { fmt } from "@/i18n/config";
+import { obterDicionario } from "@/i18n/servidor";
 import { textosDoObjeto } from "@/lib/palavroes";
 import { avisoPalavrao } from "@/lib/palavroes/servidor";
 import { revalidatePath } from "next/cache";
@@ -15,12 +17,14 @@ import { marcarEvento } from "@/lib/analytics/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { duracaoEmMeses, lerData } from "@/lib/cursos";
 
+const tx = async () => (await obterDicionario()).erros;
+
 export async function criarMateria(_estado: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   await exigirPapel("aluno");
   const nome = String(formData.get("nome") ?? "").trim().slice(0, 80);
   const cor = String(formData.get("cor") ?? "menta");
   const cursoId = String(formData.get("curso_id") ?? "") || null;
-  if (!nome) return { erro: "Dê um nome para a matéria." };
+  if (!nome) return { erro: (await tx()).nomeMateria };
   const palavrao = await avisoPalavrao(nome);
   if (palavrao) return { erro: palavrao };
 
@@ -51,34 +55,34 @@ function lerCurso(formData: FormData) {
 export async function criarCurso(_estado: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   await exigirPapel("aluno");
   const { duracaoInvalida, ...curso } = lerCurso(formData);
-  if (!curso.nome) return { erro: "Dê um nome para o curso." };
+  if (!curso.nome) return { erro: (await tx()).nomeCurso };
   const palavrao = await avisoPalavrao(curso.nome, curso.etapa);
   if (palavrao) return { erro: palavrao };
-  if (duracaoInvalida) return { erro: "A duração precisa ser um número entre 1 mês e 20 anos." };
+  if (duracaoInvalida) return { erro: (await tx()).duracaoCurso };
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.from("curso").insert(curso);
-  if (error) return { erro: "Não foi possível criar o curso." };
+  if (error) return { erro: (await tx()).naoCriouCurso };
 
   revalidatePath("/aluno/cursos", "layout");
-  return { sucesso: `Curso "${curso.nome}" criado. Agora coloque matérias nele.` };
+  return { sucesso: fmt((await tx()).cursoCriado, { nome: curso.nome }) };
 }
 
 export async function editarCurso(_estado: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   await exigirPapel("aluno");
   const id = String(formData.get("id") ?? "");
   const { duracaoInvalida, ...curso } = lerCurso(formData);
-  if (!curso.nome) return { erro: "Dê um nome para o curso." };
+  if (!curso.nome) return { erro: (await tx()).nomeCurso };
   const palavrao = await avisoPalavrao(curso.nome, curso.etapa);
   if (palavrao) return { erro: palavrao };
-  if (duracaoInvalida) return { erro: "A duração precisa ser um número entre 1 mês e 20 anos." };
+  if (duracaoInvalida) return { erro: (await tx()).duracaoCurso };
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.from("curso").update(curso).eq("id", id);
-  if (error) return { erro: "Não foi possível salvar o curso." };
+  if (error) return { erro: (await tx()).naoSalvouCurso };
 
   revalidatePath("/aluno/cursos", "layout");
-  return { sucesso: "Curso salvo." };
+  return { sucesso: (await tx()).cursoSalvo };
 }
 
 /** Apaga só o curso. As matérias dele continuam, agora sem curso. */
@@ -95,7 +99,7 @@ export async function moverMateria(materiaId: string, cursoId: string | null): P
   await exigirPapel("aluno");
   const supabase = await criarClienteServidor();
   const { error } = await supabase.from("materia").update({ curso_id: cursoId || null }).eq("id", materiaId);
-  if (error) return { erro: "Não foi possível mudar o curso." };
+  if (error) return { erro: (await tx()).naoMudouCurso };
   revalidatePath("/aluno/cursos", "layout");
   revalidatePath(`/aluno/materias/${materiaId}`);
   revalidatePath("/aluno");
@@ -126,9 +130,9 @@ export async function salvarResumoAluno(_estado: EstadoFormulario, formData: For
   } catch {
     mapa = null;
   }
-  if (!mapa) return { erro: "Não foi possível ler o mapa mental." };
+  if (!mapa) return { erro: (await tx()).naoLeuMapa };
   if (!titulo && !texto && !mapa.centro && mapa.ramos.length === 0) {
-    return { erro: "Escreva um título, o resumo ou monte o mapa." };
+    return { erro: (await tx()).resumoVazio };
   }
   const palavrao = await avisoPalavrao(titulo, texto, textosDoObjeto(mapa));
   if (palavrao) return { erro: palavrao };
@@ -141,7 +145,7 @@ export async function salvarResumoAluno(_estado: EstadoFormulario, formData: For
         .update({ ...valores, atualizado_em: new Date().toISOString() })
         .eq("id", id)
     : await supabase.from("resumo").insert({ materia_id: materiaId, ...valores });
-  if (error) return { erro: "Não foi possível salvar o resumo." };
+  if (error) return { erro: (await tx()).naoSalvouResumo };
   if (!id) await marcarEvento("resumo_criado", { papel: "aluno" });
 
   revalidatePath(`/aluno/materias/${materiaId}`);
@@ -162,14 +166,14 @@ export async function gerarMapaDoResumo(id: string): Promise<{ erro: string } | 
   await exigirPapel("aluno");
   const supabase = await criarClienteServidor();
   const { data } = await supabase.from("resumo").select(`${camposResumo}, materia_id`).eq("id", id).maybeSingle();
-  if (!data?.materia_id) return { erro: "Não encontramos este resumo." };
+  if (!data?.materia_id) return { erro: (await tx()).naoEncontramosResumo };
 
   const resumo = data as unknown as Resumo;
   const doc = validarDocumento(documentoDoResumo(resumo));
   const mapa = doc ? mapaDoDocumento(doc, resumo.titulo) : null;
-  if (!mapa || mapa.ramos.length === 0) return { erro: "Use títulos, subtítulos ou listas no resumo para gerar o mapa." };
+  if (!mapa || mapa.ramos.length === 0) return { erro: (await tx()).mapaSemEstrutura };
 
   const { error } = await supabase.from("resumo").update({ mapa, atualizado_em: new Date().toISOString() }).eq("id", id);
-  if (error) return { erro: "Não foi possível salvar o mapa." };
+  if (error) return { erro: (await tx()).naoSalvouMapa };
   revalidatePath(`/aluno/resumos/${id}`);
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { obterDicionario } from "@/i18n/servidor";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { ehUuid, limparExercicio, problemasDaAtividade } from "@/lib/atividades/modelo";
@@ -8,6 +9,8 @@ import { ehTipoSemIa, juntarCartoes, montarAtividadeSemIa, QUANTIDADES_SEM_IA } 
 import { exigirPapel } from "@/lib/perfil";
 import { camposResumo, documentoDoResumo, tituloResumo, type Resumo } from "@/lib/resumos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+
+const tx = async () => (await obterDicionario()).erros;
 
 export type EstadoGerar = { erro: string } | null;
 
@@ -18,9 +21,9 @@ export type EstadoGerar = { erro: string } | null;
 export async function criarAtividadeDosResumos(_anterior: EstadoGerar, formData: FormData): Promise<EstadoGerar> {
   await exigirPapel("aluno");
   const [origem, id] = String(formData.get("fonte") ?? "").split(":");
-  if (!["resumo", "materia", "curso"].includes(origem) || !ehUuid(id)) return { erro: "Escolha de onde vêm as perguntas." };
+  if (!["resumo", "materia", "curso"].includes(origem) || !ehUuid(id)) return { erro: (await tx()).origemPerguntas };
   const tipos = formData.getAll("tipo").filter(ehTipoSemIa);
-  if (tipos.length === 0) return { erro: "Escolha pelo menos um tipo de pergunta." };
+  if (tipos.length === 0) return { erro: (await tx()).tipoPergunta };
   const pedida = Number(formData.get("quantidade"));
   const quantidade = (QUANTIDADES_SEM_IA as readonly number[]).includes(pedida) ? pedida : 5;
 
@@ -31,7 +34,7 @@ export async function criarAtividadeDosResumos(_anterior: EstadoGerar, formData:
     consulta = consulta.eq("id", id);
   } else if (origem === "materia") {
     const { data: materia } = await supabase.from("materia").select("nome").eq("id", id).maybeSingle();
-    if (!materia) return { erro: "Matéria não encontrada." };
+    if (!materia) return { erro: (await tx()).materiaNaoEncontrada };
     nome = materia.nome as string;
     consulta = consulta.eq("materia_id", id);
   } else {
@@ -39,16 +42,16 @@ export async function criarAtividadeDosResumos(_anterior: EstadoGerar, formData:
       supabase.from("curso").select("nome").eq("id", id).maybeSingle(),
       supabase.from("materia").select("id").eq("curso_id", id),
     ]);
-    if (!curso) return { erro: "Curso não encontrado." };
+    if (!curso) return { erro: (await tx()).cursoNaoEncontrado };
     nome = curso.nome as string;
     const ids = (materias ?? []).map((m) => m.id as string);
-    if (ids.length === 0) return { erro: "Esse curso ainda não tem matérias com resumos." };
+    if (ids.length === 0) return { erro: (await tx()).cursoSemResumos };
     consulta = consulta.in("materia_id", ids);
   }
   const { data } = await consulta;
   const resumos = (data ?? []) as unknown as Resumo[];
   if (resumos.length === 0) {
-    return { erro: origem === "resumo" ? "Resumo não encontrado." : "Ainda não tem nenhum resumo aqui. Escreva um primeiro." };
+    return { erro: origem === "resumo" ? (await tx()).resumoNaoEncontrado : "Ainda não tem nenhum resumo aqui. Escreva um primeiro." };
   }
   if (origem === "resumo") nome = tituloResumo(resumos[0]);
 
@@ -64,14 +67,14 @@ export async function criarAtividadeDosResumos(_anterior: EstadoGerar, formData:
   }
 
   const titulo = `Atividade: ${nome}`.slice(0, 200);
-  if (problemasDaAtividade(titulo, exercicios).length > 0) return { erro: "Não deu para montar a atividade. Tente de novo." };
+  if (problemasDaAtividade(titulo, exercicios).length > 0) return { erro: (await tx()).naoMontouAtividade };
 
   const { data: salva, error } = await supabase
     .from("pratica")
     .insert({ titulo, exercicios, resumo_id: origem === "resumo" ? id : null })
     .select("id")
     .single();
-  if (error || !salva) return { erro: "Não foi possível salvar a atividade. Tente de novo." };
+  if (error || !salva) return { erro: (await tx()).naoSalvouAtividadeTente };
 
   revalidatePath("/aluno/atividades");
   revalidatePath("/aluno/praticas");

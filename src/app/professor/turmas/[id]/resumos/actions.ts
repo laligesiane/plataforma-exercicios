@@ -1,5 +1,6 @@
 "use server";
 
+import { obterDicionario } from "@/i18n/servidor";
 import { obterIdioma } from "@/i18n/servidor";
 import { textosDoObjeto } from "@/lib/palavroes";
 import { avisoPalavrao } from "@/lib/palavroes/servidor";
@@ -12,6 +13,8 @@ import { lerConteudo, lerCorResumo, lerVisibilidadeResumo } from "@/lib/resumos"
 import { exigirPapel } from "@/lib/perfil";
 import { marcarEvento } from "@/lib/analytics/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+
+const tx = async () => (await obterDicionario()).erros;
 
 /** Cria (sem id) ou atualiza (com id) um resumo e volta para a turma. */
 export async function salvarResumo(_estado: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
@@ -29,9 +32,9 @@ export async function salvarResumo(_estado: EstadoFormulario, formData: FormData
   } catch {
     mapa = null;
   }
-  if (!mapa) return { erro: "Não foi possível ler o mapa mental." };
+  if (!mapa) return { erro: (await tx()).naoLeuMapa };
   if (!titulo && !texto && !mapa.centro && mapa.ramos.length === 0) {
-    return { erro: "Escreva um título, o resumo ou monte o mapa." };
+    return { erro: (await tx()).resumoVazio };
   }
   const palavrao = await avisoPalavrao(titulo, texto, textosDoObjeto(mapa));
   if (palavrao) return { erro: palavrao };
@@ -53,7 +56,7 @@ export async function salvarResumo(_estado: EstadoFormulario, formData: FormData
         .update({ ...valores, atualizado_em: new Date().toISOString() })
         .eq("id", id)
     : await supabase.from("resumo").insert({ turma_id: turmaId, ...valores, idioma: await obterIdioma() });
-  if (error) return { erro: "Não foi possível salvar o resumo." };
+  if (error) return { erro: (await tx()).naoSalvouResumo };
   if (!id) await marcarEvento("resumo_criado", { papel: "professor" });
 
   revalidatePath(`/professor/turmas/${turmaId}`);

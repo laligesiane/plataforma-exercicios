@@ -1,14 +1,18 @@
 "use server";
 
+import { fmt } from "@/i18n/config";
+import { obterDicionario } from "@/i18n/servidor";
 import { avisoPalavrao } from "@/lib/palavroes/servidor";
 import { revalidatePath } from "next/cache";
 import type { EstadoFormulario } from "@/components/ui/Mensagem";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
+const tx = async () => (await obterDicionario()).erros;
+
 export async function salvarNome(_estado: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const nome = String(formData.get("nome") ?? "").trim();
-  if (!nome) return { erro: "Digite seu nome." };
-  if (nome.length > 80) return { erro: "Use no máximo 80 letras." };
+  if (!nome) return { erro: (await tx()).digiteNome };
+  if (nome.length > 80) return { erro: (await tx()).max80 };
   const palavrao = await avisoPalavrao(nome);
   if (palavrao) return { erro: palavrao };
 
@@ -16,27 +20,27 @@ export async function salvarNome(_estado: EstadoFormulario, formData: FormData):
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { erro: "Entre de novo para salvar." };
+  if (!user) return { erro: (await tx()).entreParaSalvar };
   const { error } = await supabase.from("perfil").update({ nome }).eq("id", user.id);
-  if (error) return { erro: "Não foi possível salvar o nome." };
+  if (error) return { erro: (await tx()).naoSalvouNome };
   revalidatePath("/", "layout");
-  return { sucesso: "Nome salvo." };
+  return { sucesso: (await tx()).nomeSalvo };
 }
 
 export async function salvarSenha(_estado: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const senha = String(formData.get("senha") ?? "");
   const confirmacao = String(formData.get("confirmacao") ?? "");
-  if (senha.length < 8) return { erro: "A senha precisa ter pelo menos 8 caracteres." };
-  if (senha !== confirmacao) return { erro: "As duas senhas não são iguais." };
+  if (senha.length < 8) return { erro: (await tx()).senhaCurta };
+  if (senha !== confirmacao) return { erro: (await tx()).senhasDiferentes };
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.updateUser({ password: senha });
   if (error) {
-    if (error.code === "same_password") return { erro: "Essa já é a sua senha atual." };
-    if (error.code === "reauthentication_needed") return { erro: "Por segurança, saia e entre de novo antes de trocar a senha." };
-    return { erro: `Não foi possível salvar a senha: ${error.message}` };
+    if (error.code === "same_password") return { erro: (await tx()).senhaAtual };
+    if (error.code === "reauthentication_needed") return { erro: (await tx()).segurancaSenha };
+    return { erro: fmt((await tx()).naoSalvouSenha, { erro: error.message }) };
   }
-  return { sucesso: "Senha salva. Da próxima vez você pode entrar com ela." };
+  return { sucesso: (await tx()).senhaSalva };
 }
 
 export type EstadoMfa =
@@ -64,8 +68,8 @@ async function iniciarMfa(): Promise<EstadoMfa> {
     friendlyName: `Repasa ${new Date().toISOString().slice(0, 16)}`,
   });
   if (error || !data) {
-    if (error?.code === "mfa_totp_enroll_not_enabled") return { etapa: "inicio", erro: "A verificação em duas etapas ainda não foi ligada na Repasa." };
-    return { etapa: "inicio", erro: `Não foi possível começar: ${error?.message ?? "erro desconhecido"}` };
+    if (error?.code === "mfa_totp_enroll_not_enabled") return { etapa: "inicio", erro: (await tx()).doisFatoresDesligado };
+    return { etapa: "inicio", erro: fmt((await tx()).naoComecou, { erro: error?.message ?? (await tx()).erroDesconhecido }) };
   }
   return { etapa: "ler-qr", fatorId: data.id, qr: data.totp.qr_code, chave: data.totp.secret };
 }
@@ -74,11 +78,11 @@ async function iniciarMfa(): Promise<EstadoMfa> {
 async function confirmarMfa(estado: EstadoMfa, formData: FormData): Promise<EstadoMfa> {
   if (estado.etapa !== "ler-qr") return estado;
   const codigo = String(formData.get("codigo") ?? "").replace(/\D/g, "");
-  if (codigo.length !== 6) return { ...estado, erro: "Digite os 6 números que aparecem no app." };
+  if (codigo.length !== 6) return { ...estado, erro: (await tx()).seisNumeros };
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: estado.fatorId, code: codigo });
-  if (error) return { ...estado, erro: "Código errado. Use o código que está aparecendo agora no app." };
+  if (error) return { ...estado, erro: (await tx()).codigoErrado };
   revalidatePath("/perfil");
   return { etapa: "ligado" };
 }
@@ -92,13 +96,13 @@ export async function desligarMfa(formData: FormData) {
 
 /** Cor da Repasa escolhida no perfil (mesma paleta da cor dos destaques do resumo). */
 export async function salvarTema(tema: string): Promise<{ erro?: string }> {
-  if (!["menta", "azul", "rosa", "roxo", "laranja"].includes(tema)) return { erro: "Cor inválida." };
+  if (!["menta", "azul", "rosa", "roxo", "laranja"].includes(tema)) return { erro: (await tx()).corInvalida };
   const supabase = await criarClienteServidor();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { erro: "Entre de novo para salvar." };
+  if (!user) return { erro: (await tx()).entreParaSalvar };
   const { error } = await supabase.from("perfil").update({ tema }).eq("id", user.id);
-  if (error) return { erro: "Não foi possível salvar a cor. Tente de novo." };
+  if (error) return { erro: (await tx()).naoSalvouCor };
   return {};
 }

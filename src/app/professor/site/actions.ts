@@ -1,5 +1,7 @@
 "use server";
 
+import { fmt } from "@/i18n/config";
+import { obterDicionario } from "@/i18n/servidor";
 import { avisoPalavrao } from "@/lib/palavroes/servidor";
 import { revalidatePath } from "next/cache";
 import type { EstadoFormulario } from "@/components/ui/Mensagem";
@@ -8,16 +10,18 @@ import { obterPerfil } from "@/lib/perfil";
 import { lerCorResumo } from "@/lib/resumos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
+const tx = async () => (await obterDicionario()).erros;
+
 export async function salvarPaginaProfessor(_estado: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   const perfil = await obterPerfil();
-  if (perfil?.papel !== "professor") return { erro: "Só professores têm página pública." };
+  if (perfil?.papel !== "professor") return { erro: (await tx()).soProfessores };
 
   const texto = (campo: string, max: number) => String(formData.get(campo) ?? "").trim().slice(0, max);
   const apelido = normalizarApelido(String(formData.get("apelido") ?? ""));
   const nome = texto("nome", 80);
   const problema = problemaDoApelido(apelido);
   if (problema) return { erro: problema };
-  if (!nome) return { erro: "Digite o nome que aparece na página." };
+  if (!nome) return { erro: (await tx()).nomePagina };
 
   const redes = {} as Record<Rede, string>;
   for (const rede of REDES) {
@@ -30,7 +34,7 @@ export async function salvarPaginaProfessor(_estado: EstadoFormulario, formData:
   const desdeTexto = texto("ensina_desde", 4);
   const ensinaDesde = desdeTexto ? Number(desdeTexto) : null;
   if (ensinaDesde !== null && (!Number.isInteger(ensinaDesde) || ensinaDesde < 1950 || ensinaDesde > anoAtual)) {
-    return { erro: `Digite o ano em que começou a ensinar, entre 1950 e ${anoAtual}.` };
+    return { erro: fmt((await tx()).anoEnsino, { ano: anoAtual }) };
   }
   const modalidade = texto("modalidade", 20);
   const palavrao = await avisoPalavrao(apelido, nome, ...["destaque", "bio", "materias", "formacao", "cidade", "contato"].map((c) => texto(c, 1500)));
@@ -58,11 +62,11 @@ export async function salvarPaginaProfessor(_estado: EstadoFormulario, formData:
     { onConflict: "professor_id" },
   );
   if (error) {
-    if (error.code === "23505") return { erro: "Esse endereço já é de outro professor. Escolha outro." };
-    if (error.code === "PGRST204" || error.code === "42703") return { erro: "Falta rodar o SQL 0038 no Supabase para salvar os campos novos." };
-    return { erro: "Não foi possível salvar a página." };
+    if (error.code === "23505") return { erro: (await tx()).enderecoUsado };
+    if (error.code === "PGRST204" || error.code === "42703") return { erro: (await tx()).falta0038 };
+    return { erro: (await tx()).naoSalvouPagina };
   }
   revalidatePath("/professor/site");
   revalidatePath(`/p/${apelido}`);
-  return { sucesso: formData.get("publicada") === "on" ? `Página salva e no ar em repasa.com.br/p/${apelido}.` : "Página salva como rascunho." };
+  return { sucesso: formData.get("publicada") === "on" ? fmt((await tx()).paginaNoAr, { apelido }) : (await tx()).paginaRascunho };
 }

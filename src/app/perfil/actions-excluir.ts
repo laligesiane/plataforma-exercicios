@@ -1,9 +1,13 @@
 "use server";
 
+import { fmt } from "@/i18n/config";
+import { obterDicionario } from "@/i18n/servidor";
 import { redirect } from "next/navigation";
 import type { EstadoFormulario } from "@/components/ui/Mensagem";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+
+const tx = async () => (await obterDicionario()).erros;
 
 const PALAVRA = "EXCLUIR";
 
@@ -35,14 +39,14 @@ async function apagarPasta(admin: ReturnType<typeof criarClienteAdmin>, bucket: 
  */
 export async function excluirConta(_estado: EstadoFormulario, formData: FormData): Promise<EstadoFormulario> {
   if (String(formData.get("confirmacao") ?? "").trim().toUpperCase() !== PALAVRA) {
-    return { erro: `Para confirmar, digite ${PALAVRA} no campo.` };
+    return { erro: fmt((await tx()).confirmeDigitando, { palavra: PALAVRA }) };
   }
 
   const supabase = await criarClienteServidor();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { erro: "Sua sessão expirou. Entre de novo para excluir a conta." };
+  if (!user) return { erro: (await tx()).sessaoExcluir };
 
   const admin = criarClienteAdmin();
   try {
@@ -52,7 +56,7 @@ export async function excluirConta(_estado: EstadoFormulario, formData: FormData
   }
 
   const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) return { erro: "Não foi possível excluir a conta agora. Tente de novo ou escreva para o suporte." };
+  if (error) return { erro: (await tx()).naoExcluiuConta };
 
   await supabase.auth.signOut();
   redirect("/?conta=excluida");

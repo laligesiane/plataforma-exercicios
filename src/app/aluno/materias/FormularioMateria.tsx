@@ -46,7 +46,7 @@ export function FormularioMateria({ cursos = [], cursoInicial = "" }: { cursos?:
             <button
               key={c}
               type="button"
-              aria-label={fmt(tx.corNome, { cor: cores[c].nome })}
+              aria-label={fmt(tx.corNome, { cor: d.cores[c] })}
               aria-pressed={cor === c}
               onClick={() => setCor(c)}
               className={`size-7 rounded-full outline-offset-2 ${cor === c ? "outline-2 outline-tinta" : ""}`}

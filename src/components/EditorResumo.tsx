@@ -308,8 +308,8 @@ export function EditorResumo({
                   <button
                     key={c}
                     type="button"
-                    title={cores[c].nome}
-                    aria-label={fmt(d.cursos.corNome, { cor: cores[c].nome })}
+                    title={d.cores[c]}
+                    aria-label={fmt(d.cursos.corNome, { cor: d.cores[c] })}
                     aria-pressed={r.cor === c}
                     onClick={() => trocarCor(i, c)}
                     className={`size-5 rounded-full outline-offset-2 ${r.cor === c ? "outline-2 outline-tinta" : ""}`}
