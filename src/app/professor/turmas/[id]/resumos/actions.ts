@@ -74,5 +74,5 @@ export async function apagarResumo(formData: FormData) {
   await supabase.from("resumo").delete().eq("id", id);
   revalidatePath(`/professor/turmas/${turmaId}`);
   revalidatePath("/aluno");
-  redirect(`/professor/turmas/${turmaId}`);
+  redirect(`/professor/turmas/${turmaId}?aba=resumos`);
 }

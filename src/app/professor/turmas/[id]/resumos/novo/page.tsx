@@ -28,7 +28,7 @@ export default async function NovoResumo({
     <>
       <Cabecalho />
       <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
-        <Link href={`/professor/turmas/${turma.id}`} className="text-sm font-bold text-primaria hover:underline">
+        <Link href={`/professor/turmas/${turma.id}?aba=resumos`} className="text-sm font-bold text-primaria hover:underline">
           ← {turma.nome}
         </Link>
         <h1 className="mt-3 mb-6 text-3xl font-extrabold tracking-tight">{t.novoResumoTitulo}</h1>
