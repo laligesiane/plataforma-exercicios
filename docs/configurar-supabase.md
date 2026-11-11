@@ -106,8 +106,8 @@ Ela pega o nome de quem entra pelo Google e faz a pessoa escolher "Sou professor
    e cole o conteúdo de [`emails/codigo-entrar.html`](emails/codigo-entrar.html) no **Message body**. O e-mail sai no
    idioma da conta (português quando a conta não tem idioma). O código no começo do assunto aparece na notificação do
    celular, e a palavra "código"/"code" colada nele é o que faz o iPhone e o Mac oferecerem o código no campo da Repasa.
-2. Em **Authentication → Sign In / Providers → Email**, confira que **Email OTP Length** está em `6` e
-   **Email OTP Expiration** em `3600` (1 hora).
+2. Em **Authentication → Sign In / Providers → Email**, deixe **Email OTP Length** em `6` (mais fácil de digitar;
+   o site aceita de 6 a 10 números, então `8` também funciona) e **Email OTP Expiration** em `3600` (1 hora).
 
 ### Google
 

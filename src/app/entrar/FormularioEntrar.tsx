@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Captcha, useCaptcha } from "@/components/auth/Captcha";
 import { useActionState, useState } from "react";
 import { CampoCodigo } from "@/components/ui/CampoCodigo";
+import { CODIGO_EMAIL } from "@/lib/auth/codigo";
 import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, botaoTexto, campo, rotulo } from "@/components/ui/estilos";
 import { useDicionario } from "@/i18n/cliente";
@@ -126,7 +127,7 @@ function EntrarComCodigo({ proximo, email, setEmail }: Props) {
         {proximo && <input type="hidden" name="proximo" value={proximo} />}
         <input type="hidden" name="email" value={enviadoPara} />
         <Mensagem estado={conferencia?.erro ? conferencia : envio} />
-        <CampoCodigo rotuloTexto={d.entrar.codigo} enviando={conferindo} />
+        <CampoCodigo rotuloTexto={d.entrar.codigo} enviando={conferindo} tamanho={CODIGO_EMAIL} />
         <button type="submit" disabled={conferindo} className={`${botaoPrimario} w-full`}>
           {conferindo ? d.entrar.conferindo : d.entrar.botao}
         </button>

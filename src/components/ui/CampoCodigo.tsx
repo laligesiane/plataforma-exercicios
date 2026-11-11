@@ -2,39 +2,56 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useDicionario } from "@/i18n/cliente";
-import { TAMANHO_CODIGO as TAMANHO, extrairCodigo } from "@/lib/auth/codigo";
+import { CODIGO_APP, extrairCodigo, type TamanhoCodigo } from "@/lib/auth/codigo";
 import { botaoTexto, campo, rotulo } from "./estilos";
 
 /**
- * Campo do código de 6 números (e-mail ou app autenticador).
+ * Campo do código (e-mail: 6 a 10 números, conforme o Supabase; app autenticador: 6).
  * - autoComplete="one-time-code": o iPhone/iPad/Mac sugere o código que chegou no app Mail (iOS 17+) ou o do
  *   app Senhas; no Android, o teclado (Gboard, Samsung) sugere o código copiado da notificação.
  * - Aceita colar o código com espaço ou o texto do e-mail inteiro.
  * - Botão "Colar código" para quem copiou o código da notificação do Gmail.
- * - Com os 6 números no campo, já envia sozinho.
+ * - Envia sozinho quando o código chega inteiro de uma vez (sugestão do teclado ou colar) ou quando a pessoa
+ *   digita até o tamanho máximo.
  */
-export function CampoCodigo({ rotuloTexto, enviando }: { rotuloTexto: string; enviando: boolean }) {
+export function CampoCodigo({
+  rotuloTexto,
+  enviando,
+  tamanho = CODIGO_APP,
+}: {
+  rotuloTexto: string;
+  enviando: boolean;
+  tamanho?: TamanhoCodigo;
+}) {
   const d = useDicionario();
   const [valor, setValor] = useState("");
   const [podeColar, setPodeColar] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   const ultimoEnviado = useRef("");
+  const chegouInteiro = useRef(false);
 
   useEffect(() => {
     setPodeColar(typeof navigator !== "undefined" && typeof navigator.clipboard?.readText === "function");
   }, []);
 
   useEffect(() => {
-    if (valor.length !== TAMANHO || enviando || ultimoEnviado.current === valor) return;
+    const completo = valor.length === tamanho.max || (chegouInteiro.current && valor.length >= tamanho.min);
+    if (!completo || enviando || ultimoEnviado.current === valor) return;
     ultimoEnviado.current = valor;
     ref.current?.form?.requestSubmit();
-  }, [valor, enviando]);
+  }, [valor, enviando, tamanho]);
+
+  function trocar(novo: string) {
+    // Sugestão do teclado ou colar: o código chega todo de uma vez. Digitando, chega um número por vez.
+    chegouInteiro.current = novo.length - valor.length > 1;
+    setValor(novo);
+  }
 
   async function colar() {
     try {
       const texto = await navigator.clipboard.readText();
-      const codigo = extrairCodigo(texto);
-      if (codigo) setValor(codigo);
+      const codigo = extrairCodigo(texto, tamanho);
+      if (codigo) trocar(codigo);
     } catch {
       // Sem permissão para ler a área de transferência: a pessoa ainda pode segurar o dedo no campo e colar.
     }
@@ -75,18 +92,18 @@ export function CampoCodigo({ rotuloTexto, enviando }: { rotuloTexto: string; en
         autoComplete="one-time-code"
         autoCorrect="off"
         spellCheck={false}
-        pattern="[0-9]{6}"
-        maxLength={TAMANHO}
+        pattern={`[0-9]{${tamanho.min},${tamanho.max}}`}
+        maxLength={tamanho.max}
         required
         autoFocus
-        placeholder="123456"
+        placeholder={tamanho.min === tamanho.max ? "123456" : undefined}
         value={valor}
-        onChange={(e) => setValor(extrairCodigo(e.target.value))}
+        onChange={(e) => trocar(extrairCodigo(e.target.value, tamanho))}
         onPaste={(e) => {
-          const codigo = extrairCodigo(e.clipboardData.getData("text"));
+          const codigo = extrairCodigo(e.clipboardData.getData("text"), tamanho);
           if (!codigo) return;
           e.preventDefault();
-          setValor(codigo);
+          trocar(codigo);
         }}
         className={`${campo} text-center text-2xl font-bold tracking-[0.4em]`}
       />
