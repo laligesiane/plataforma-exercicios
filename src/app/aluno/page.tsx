@@ -3,7 +3,7 @@ import { obterDicionario, obterIdioma } from "@/i18n/servidor";
 import Link from "next/link";
 import { proximaAula, type Horario } from "@/lib/agenda";
 import { formatarData, hojeNoFuso, tituloAula } from "@/lib/aulas";
-import { proximasAulas, temMapa } from "@/lib/pedidos";
+import { proximasAulas } from "@/lib/pedidos";
 import { exigirPapel } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { montarParaFazer, rotuloPrazo, type CompromissoAluno } from "@/lib/parafazer";
@@ -72,15 +72,16 @@ export default async function MinhaConta() {
       a.atividade ? [[a.atividade.id, { ...a.atividade, turma: a.turma?.nome ?? "" }] as const] : [],
     ),
   );
-  const paraFazer = montarParaFazer(
+  const todasPendencias = montarParaFazer(
     [...porAtividade.values()],
     new Set((envios ?? []).map((e) => e.atividade_id as string)),
     (compromissosDb ?? []) as CompromissoAluno[],
     d.datas,
   );
+  // O que é de hoje ou está atrasado já aparece na "Agenda de hoje": aqui fica só o que vem depois.
+  const paraFazer = todasPendencias.filter((p) => !p.data || p.data > hoje);
   const comecadas = new Set((respostas ?? []).map((r) => r.atividade_id).filter((id) => atividades.has(id)));
   const novas = atividades.size - comecadas.size;
-  const mapas = resumos.filter(temMapa);
   // Conta como estudo: responder atividade, repassar erros e mexer nos próprios resumos.
   const diasEstudados = diasDeEstudo([
     ...(momentosResposta ?? []).map((r) => r.criada_em as string),
@@ -134,8 +135,9 @@ export default async function MinhaConta() {
     {
       href: "/aluno/cursos",
       titulo: tx.cursos,
-      numero: (materias ?? []).length,
-      detalhe: `${resumos.length === 1 ? tx.resumos1 : fmt(tx.resumosN, { n: resumos.length })} · ${mapas.length === 1 ? tx.mapas1 : fmt(tx.mapasN, { n: mapas.length })}`,
+      // Conta cursos de verdade (antes contava matérias: 1 curso com 3 matérias aparecia como 3).
+      numero: meusCursos.cursos.length,
+      detalhe: `${(materias ?? []).length === 1 ? d.cursos.materias1 : fmt(d.cursos.materiasN, { n: (materias ?? []).length })} · ${resumos.length === 1 ? tx.resumos1 : fmt(tx.resumosN, { n: resumos.length })}`,
     },
   ];
 
@@ -180,7 +182,7 @@ export default async function MinhaConta() {
           <h2 className="text-lg font-bold">{tx.paraFazer}</h2>
           <ul className="mt-2 divide-y divide-linha">
             {paraFazer.slice(0, 6).map((p) => {
-              const prazo = rotuloPrazo(p.data, hoje, d.datas);
+              const prazo = rotuloPrazo(p.data, hoje, d.datas, p.tipoData);
               return (
                 <li key={p.chave}>
                   <Link href={p.href} className="flex items-baseline justify-between gap-4 py-2.5 hover:text-primaria">

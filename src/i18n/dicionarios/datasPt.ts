@@ -7,6 +7,7 @@ export const datasPt = {
   amanha: "Amanhã",
   atrasada: "Atrasada",
   ateData: "Até {data}",
+  diaData: "Dia {data}",
   atrasadoData: "Atrasado · {data}",
   aulaDe: "Aula de {data}",
   aulaDaTurma: "Aula da turma",

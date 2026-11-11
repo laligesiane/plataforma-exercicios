@@ -16,6 +16,8 @@ describe("para fazer", () => {
       ],
     );
     expect(lista.map((p) => p.titulo)).toEqual(["Prova", "Prazo longe", "Sem prazo"]);
+    expect(lista.find((p) => p.titulo === "Prova")?.tipoData).toBe("dia");
+    expect(lista.find((p) => p.titulo === "Prazo longe")?.tipoData).toBe("prazo");
   });
 
   it("descreve o prazo", () => {
@@ -23,6 +25,7 @@ describe("para fazer", () => {
     expect(rotuloPrazo("2026-11-05", "2026-11-05")?.texto).toBe("Hoje");
     expect(rotuloPrazo("2026-11-06", "2026-11-05")?.texto).toBe("Amanhã");
     expect(rotuloPrazo("2026-11-12", "2026-11-05")?.texto).toBe("Até 12/11");
+    expect(rotuloPrazo("2026-11-12", "2026-11-05", undefined, "dia")?.texto).toBe("Dia 12/11");
     expect(rotuloPrazo(null, "2026-11-05")).toBeNull();
   });
 });
