@@ -10,6 +10,7 @@ import { EscolhaCookies } from "@/components/EscolhaCookies";
 import { botaoSecundario } from "@/components/ui/estilos";
 import { LIMITES_LIGADOS } from "@/lib/limites";
 import { exigirLogin } from "@/lib/perfil";
+import { podeVerPainel } from "@/lib/painel/acesso";
 import { loginGoogleLigado } from "@/lib/supabase/config";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import Link from "next/link";
@@ -123,6 +124,17 @@ export default async function PaginaPerfil() {
             )}
           </dl>
         </Secao>
+        )}
+
+        {user?.email_confirmed_at && podeVerPainel(user.email) && (
+          <Secao titulo="Painel de controle">
+            <p className="text-sm text-tinta-suave">
+              Números da Repasa: usuários, turmas, cursos, matérias e atividades.{" "}
+              <Link href="/painel" className="font-bold text-primaria hover:underline">
+                Abrir o painel
+              </Link>
+            </p>
+          </Secao>
         )}
 
         {professor && (
