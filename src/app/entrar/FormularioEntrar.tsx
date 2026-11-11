@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { CampoCodigo } from "@/components/ui/CampoCodigo";
 import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, botaoTexto, campo, rotulo } from "@/components/ui/estilos";
 import { useDicionario } from "@/i18n/cliente";
@@ -120,23 +121,7 @@ function EntrarComCodigo({ proximo, email, setEmail }: Props) {
         {proximo && <input type="hidden" name="proximo" value={proximo} />}
         <input type="hidden" name="email" value={enviadoPara} />
         <Mensagem estado={conferencia?.erro ? conferencia : envio} />
-        <div>
-          <label htmlFor="codigo" className={rotulo}>
-            {d.entrar.codigo}
-          </label>
-          <input
-            id="codigo"
-            name="codigo"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9 ]*"
-            maxLength={12}
-            required
-            autoFocus
-            placeholder="123456"
-            className={`${campo} text-center text-2xl font-bold tracking-[0.4em]`}
-          />
-        </div>
+        <CampoCodigo rotuloTexto={d.entrar.codigo} enviando={conferindo} />
         <button type="submit" disabled={conferindo} className={`${botaoPrimario} w-full`}>
           {conferindo ? d.entrar.conferindo : d.entrar.botao}
         </button>
