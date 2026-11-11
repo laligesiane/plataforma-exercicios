@@ -1,4 +1,5 @@
 import { PainelLeitura } from "@/components/PreferenciasLeitura";
+import { SeloFundador } from "@/components/Lancamento";
 import { EscolherTema } from "@/components/Tema";
 import { PainelIdioma } from "@/components/EscolherIdioma";
 import { obterDicionario } from "@/i18n/servidor";
@@ -66,6 +67,9 @@ export default async function PaginaPerfil() {
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">Meu perfil</h1>
           <p className="mt-1 text-tinta-suave">Seus dados, suas preferências e a segurança da conta.</p>
+          <div className="mt-3">
+            <SeloFundador criadoEm={perfil.criado_em ?? user?.created_at} />
+          </div>
         </div>
 
         <Secao titulo="Seus dados">

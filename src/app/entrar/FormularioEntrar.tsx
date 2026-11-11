@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Captcha } from "@/components/auth/Captcha";
 import { useActionState, useState } from "react";
 import { CampoCodigo } from "@/components/ui/CampoCodigo";
 import { Mensagem } from "@/components/ui/Mensagem";
@@ -87,6 +88,7 @@ function EntrarComSenha({ proximo, email, setEmail }: Props) {
         </div>
         <input id="senha" name="senha" type="password" autoComplete="current-password" required className={campo} />
       </div>
+      <Captcha reiniciar={estado} />
       <Mensagem estado={estado} />
       <button type="submit" disabled={enviando} className={`${botaoPrimario} w-full`}>
         {enviando ? d.entrar.entrando : d.entrar.botao}
@@ -107,6 +109,7 @@ function EntrarComCodigo({ proximo, email, setEmail }: Props) {
       <form action={(f) => { setTrocouEmail(false); pedir(f); }} className="space-y-4">
         <p className="text-sm text-tinta-suave">{d.entrar.semSenha}</p>
         <CampoEmail email={email} setEmail={setEmail} />
+        <Captcha reiniciar={envio} />
         <Mensagem estado={envio} />
         <button type="submit" disabled={pedindo} className={`${botaoPrimario} w-full`}>
           {pedindo ? d.entrar.enviando : d.entrar.receberCodigo}
@@ -132,6 +135,7 @@ function EntrarComCodigo({ proximo, email, setEmail }: Props) {
         </button>
         <form action={pedir}>
           <input type="hidden" name="email" value={enviadoPara} />
+          <Captcha reiniciar={envio} />
           <button type="submit" disabled={pedindo} className={botaoTexto}>
             {pedindo ? d.entrar.enviando : d.entrar.mandarDeNovo}
           </button>

@@ -8,6 +8,7 @@ import { ComLinks } from "@/components/ui/ComLinks";
 import { useDicionario } from "@/i18n/cliente";
 import { IDIOMAS, LANG_HTML, NOME_NATIVO, type IdiomaSite } from "@/i18n/config";
 import { cadastrar } from "./actions";
+import { Captcha } from "@/components/auth/Captcha";
 
 export function FormularioCadastro({ papel, idioma }: { papel: "professor" | "aluno"; idioma: IdiomaSite }) {
   const [estado, acao, enviando] = useActionState(cadastrar, null);
@@ -63,6 +64,7 @@ export function FormularioCadastro({ papel, idioma }: { papel: "professor" | "al
           />
         </span>
       </label>
+      <Captcha reiniciar={estado} />
       <Mensagem estado={estado} />
       <button type="submit" disabled={enviando} className={`${botaoPrimario} w-full`}>
         {enviando ? d.cadastro.criando : d.cadastro.botao}
