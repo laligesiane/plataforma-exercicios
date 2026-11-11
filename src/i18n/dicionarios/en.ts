@@ -193,27 +193,120 @@ export const en: Dicionario = {
       mapa: ["Imperfect", "Habits", "Descriptions"],
       balao: "Ready to review?",
     },
-    recursosTitulo: "Everything that helps you learn",
-    recursosTexto: "Repasa brings together in one place what's usually scattered between your notebook, a notes app and a worksheet.",
-    recursos: [
-      {
-        titulo: "Your subjects, organized",
-        texto: "Portuguese, Spanish, history, whatever it is. Each subject keeps your summaries, maps and activities in one place.",
+    funcionalidades: {
+      titulo: "Everything Repasa does",
+      texto: "For people who study on their own, people with a teacher and people who teach. All in one place, no ads.",
+      atalhos: ["For students", "For teachers", "For everyone"],
+      estudar: {
+        titulo: "For students",
+        texto: "With a teacher or on your own: create your subjects, write your summaries and review the way that works for you.",
+        botao: "Create a student account",
+        itens: [
+          {
+            titulo: "Subjects and courses",
+            texto: "Group your subjects into courses (college, high school, a language) and see how far along each one is.",
+          },
+          {
+            titulo: "Summaries your way",
+            texto: "Headings, bold, colored highlighter, lists and notes. The table of contents sits on the side, and you can export to PDF.",
+          },
+          {
+            titulo: "Mind map in one click",
+            texto: "Repasa builds a mind map from your summary, so you can see the whole topic at a glance.",
+          },
+          {
+            titulo: "Listen to your summary",
+            texto: "Repasa reads your summary out loud. Great for reviewing on the bus or resting your eyes.",
+          },
+          {
+            titulo: "Study games",
+            texto: "Flashcards, memory, quiz, fill in the sentence, true or false and match the pairs, all made from your own summary.",
+          },
+          {
+            titulo: "Exercises that explain the mistake",
+            texto: "Every item is checked right away. Got it wrong? The explanation shows up right below and you try again.",
+          },
+          {
+            titulo: "Review my mistakes",
+            texto: "The items you got wrong in activities come back in one place, so you can practice until you get them right.",
+          },
+          {
+            titulo: "Focus mode with Sprout",
+            texto: "Start the timer and study without distractions. Each session becomes a tree in your collection, with badges to earn.",
+          },
+          {
+            titulo: "Schedule and Today",
+            texto: "Tests, homework and classes in one calendar, with today's to-dos right on your home screen. Paste your school's dates and you're done.",
+          },
+          {
+            titulo: "In Google Calendar and on your phone",
+            texto: "Subscribe to your Repasa schedule in Google Calendar or the iPhone calendar and see everything together.",
+          },
+          {
+            titulo: "Talk to your teacher",
+            texto: "Stuck on an exercise? Write your question right there. You can also ask for an extra class.",
+          },
+          {
+            titulo: "Library and colors",
+            texto: "Explore public activities and summaries in your language, and pick the color of your Repasa.",
+          },
+        ],
       },
-      {
-        titulo: "Summaries your way",
-        texto:
-          "Write with headings, bold, highlighter, lists and notes. The table of contents sits on the side, and you can export to PDF.",
+      ensinar: {
+        titulo: "For teachers",
+        texto: "Create classes for any subject, build activities that are checked instantly and follow each student, during and after class.",
+        botao: "Create a teacher account",
+        telasTitulo: "Real Repasa screens, with sample students",
+        telas: ["Class progress", "Live class", "Activity editor", "Teacher website"],
+        itens: [
+          {
+            titulo: "Classes for any subject",
+            texto: "Math, guitar, law or a language. In language classes, students hear the pronunciation and activities get levels A1 to C2.",
+          },
+          {
+            titulo: "Invite with a QR code",
+            texto: "Show the class QR code or join code in class, or invite by email. Students join in seconds.",
+          },
+          {
+            titulo: "Activity editor",
+            texto: "Fill in the blanks, multiple choice, drag and drop, sort, match, written or spoken work and Kahoot, with images, audio and video.",
+          },
+          {
+            titulo: "An explanation for every mistake",
+            texto: "Write once why the most common mistakes are wrong. Repasa shows each student the right explanation, instantly.",
+          },
+          {
+            titulo: "Answers and questions",
+            texto: "See what each student answered, reply to their questions and grade texts and recordings with a comment.",
+          },
+          {
+            titulo: "Class progress",
+            texto: "Who's up to date, who stopped and what the class gets wrong most, across all activities.",
+          },
+          {
+            titulo: "Live class",
+            texto: "During class, watch students answer item by item. You can show it on the big screen, without names.",
+          },
+          {
+            titulo: "Lessons, times and summaries",
+            texto: "Log what you covered and the homework, publish summaries for the class and get lesson requests. Class times go into students' calendars.",
+          },
+          {
+            titulo: "Your teacher website",
+            texto: "A public page at repasa.com.br/p/your-name, with what you teach, your experience, activities and contact.",
+          },
+        ],
       },
-      {
-        titulo: "Mind maps",
-        texto: "Turn your summary into a mind map with one click and see the whole topic at a glance. Great for the night before the test.",
+      todos: {
+        titulo: "For everyone",
+        itens: [
+          { titulo: "Português, español and English", texto: "The whole site in three languages. Switch anytime with the globe at the top." },
+          { titulo: "Works on your phone", texto: "Use it in your browser and add it to your home screen. The iPhone and Android app is on the way." },
+          { titulo: "Secure sign-in", texto: "Sign in with a password or a code by email, and turn on two-step verification." },
+          { titulo: "Made with you", texto: "Missing something? Tell us in Suggestions. Repasa grows with the people who use it." },
+        ],
       },
-      {
-        titulo: "Exercises that explain the mistake",
-        texto: "Every answer is checked right away. Got it wrong? The explanation shows up right below, and you try again.",
-      },
-    ],
+    },
     correcao: {
       titulo: "Got it wrong? Repasa explains.",
       texto:
@@ -234,26 +327,6 @@ export const en: Dicionario = {
         "To go along the same path again.",
         "To look calmly over finished work, looking for what to fix.",
       ],
-    },
-    estuda: {
-      titulo: "For students",
-      itens: [
-        "Create your subjects and study on your own, no teacher needed.",
-        "Write summaries and build mind maps to review.",
-        "If a teacher invites you, their classes and activities show up too.",
-        "See your class times in your schedule.",
-      ],
-      botao: "Create a student account",
-    },
-    ensina: {
-      titulo: "For teachers",
-      itens: [
-        "Create classes for any subject and invite your students by email.",
-        "Log your lessons and share summaries with the class.",
-        "Build exercises and write the explanation for each mistake just once.",
-        "See what each student answered.",
-      ],
-      botao: "Create a teacher account",
     },
     app: {
       selo: "Coming soon: app for iPhone and Android",
