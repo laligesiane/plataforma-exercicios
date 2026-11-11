@@ -88,6 +88,7 @@ export const pt = {
     enviando: "Enviando...",
     receberCodigo: "Receber código",
     codigo: "Código",
+    colarCodigo: "Colar código",
     conferindo: "Conferindo...",
     outroEmail: "Usar outro e-mail",
     mandarDeNovo: "Mandar de novo",

@@ -83,7 +83,7 @@ conteúdo do arquivo no **Message body**:
 | Confirm sign up | Confirme sua conta na Repasa | [`emails/confirmar-cadastro.html`](emails/confirmar-cadastro.html) |
 | Invite user | Você foi convidado para uma turma na Repasa | [`emails/convite.html`](emails/convite.html) |
 | Reset password | Redefina sua senha da Repasa | [`emails/redefinir-senha.html`](emails/redefinir-senha.html) |
-| Magic link | Seu código para entrar na Repasa | [`emails/codigo-entrar.html`](emails/codigo-entrar.html) |
+| Magic link | veja a seção 7, "Código por e-mail" | [`emails/codigo-entrar.html`](emails/codigo-entrar.html) |
 
 Os modelos usam o link padrão `{{ .ConfirmationURL }}`, que é o que o site espera: não troque esse trecho.
 O modelo Magic link é o do "Código por e-mail" na tela de entrar: ele usa `{{ .Token }}` (o código de 6 números)
@@ -97,9 +97,15 @@ Ela pega o nome de quem entra pelo Google e faz a pessoa escolher "Sou professor
 
 ### Código por e-mail
 
-1. Em **Authentication → Emails → Templates → Magic link**, troque o assunto para `Seu código para entrar na Repasa`
-   e cole o conteúdo de [`emails/codigo-entrar.html`](emails/codigo-entrar.html). O que faz o código aparecer no e-mail
-   é o trecho `{{ .Token }}`.
+1. Em **Authentication → Emails → Templates → Magic link**, cole no **Subject** esta linha inteira:
+
+   ```
+   {{ if eq (printf "%v" .Data.idioma) "es" }}{{ .Token }} es tu código de Repasa{{ else if eq (printf "%v" .Data.idioma) "en" }}{{ .Token }} is your Repasa code{{ else }}{{ .Token }} é o seu código da Repasa{{ end }}
+   ```
+
+   e cole o conteúdo de [`emails/codigo-entrar.html`](emails/codigo-entrar.html) no **Message body**. O e-mail sai no
+   idioma da conta (português quando a conta não tem idioma). O código no começo do assunto aparece na notificação do
+   celular, e a palavra "código"/"code" colada nele é o que faz o iPhone e o Mac oferecerem o código no campo da Repasa.
 2. Em **Authentication → Sign In / Providers → Email**, confira que **Email OTP Length** está em `6` e
    **Email OTP Expiration** em `3600` (1 hora).
 

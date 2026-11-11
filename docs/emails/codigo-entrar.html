@@ -1,5 +1,7 @@
-<!-- Assunto: Seu código para entrar na Repasa -->
+<!-- Assunto e explicação em docs/configurar-supabase.md, seção 7 ("Código por e-mail"). -->
+{{ $l := printf "%v" .Data.idioma }}
 <div style="margin:0;padding:32px 16px;background:#f2f5f3;font-family:Figtree,Helvetica,Arial,sans-serif;color:#10233a;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{ if eq $l "es" }}{{ .Token }} es tu código de Repasa. Vale por 1 hora.{{ else if eq $l "en" }}{{ .Token }} is your Repasa code. It is valid for 1 hour.{{ else }}{{ .Token }} é o seu código da Repasa. Vale por 1 hora.{{ end }}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e8e5;border-radius:16px;">
     <tr>
       <td style="padding:28px 32px 0;">
@@ -11,8 +13,8 @@
     </tr>
     <tr>
       <td style="padding:24px 32px 8px;">
-        <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:800;color:#10233a;">Seu código para entrar</h1>
-        <p style="margin:0 0 12px;font-size:16px;line-height:1.6;color:#10233a;">Digite este código na tela de entrar da Repasa. Ele vale por 1 hora e só pode ser usado uma vez.</p>
+        <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:800;color:#10233a;">{{ if eq $l "es" }}Tu código de Repasa: {{ .Token }}{{ else if eq $l "en" }}Your Repasa code: {{ .Token }}{{ else }}Seu código da Repasa: {{ .Token }}{{ end }}</h1>
+        <p style="margin:0 0 12px;font-size:16px;line-height:1.6;color:#10233a;">{{ if eq $l "es" }}Escribe este código en la pantalla de entrar de Repasa. Vale por 1 hora y solo se puede usar una vez.{{ else if eq $l "en" }}Enter this code on the Repasa sign-in screen. It is valid for 1 hour and can only be used once.{{ else }}Digite este código na tela de entrar da Repasa. Ele vale por 1 hora e só pode ser usado uma vez.{{ end }}</p>
       </td>
     </tr>
     <tr>
@@ -22,9 +24,9 @@
     </tr>
     <tr>
       <td style="padding:16px 32px 28px;font-size:13px;line-height:1.5;color:#5a6a62;">
-        Se não foi você que pediu, pode ignorar este e-mail: ninguém entra na sua conta sem este código. Nunca passe o código para outra pessoa.
+        {{ if eq $l "es" }}Si no fuiste tú quien lo pidió, puedes ignorar este correo: nadie entra en tu cuenta sin este código. Nunca compartas el código con otra persona.{{ else if eq $l "en" }}If you did not ask for it, you can ignore this email: nobody can get into your account without this code. Never share the code with anyone.{{ else }}Se não foi você que pediu, pode ignorar este e-mail: ninguém entra na sua conta sem este código. Nunca passe o código para outra pessoa.{{ end }}
       </td>
     </tr>
   </table>
-  <p style="max-width:520px;margin:16px auto 0;text-align:center;font-size:12px;color:#5a6a62;">Repasa · seu melhor amigo na hora de aprender<br>repasa.com.br</p>
+  <p style="max-width:520px;margin:16px auto 0;text-align:center;font-size:12px;color:#5a6a62;">{{ if eq $l "es" }}Repasa · tu mejor amigo a la hora de aprender{{ else if eq $l "en" }}Repasa · your best friend for learning{{ else }}Repasa · seu melhor amigo na hora de aprender{{ end }}<br>repasa.com.br</p>
 </div>

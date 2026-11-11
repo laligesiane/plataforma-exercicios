@@ -18,6 +18,8 @@ export async function trocarIdioma(idioma: string, salvarNaConta = true): Promis
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return {};
+  // Também nos metadados da conta: é de lá que o e-mail do código de entrar tira o idioma (docs/emails/codigo-entrar.html).
+  if (user.user_metadata?.idioma !== idioma) await supabase.auth.updateUser({ data: { idioma } });
   const { error } = await supabase.from("perfil").update({ idioma }).eq("id", user.id);
   // Sem a coluna (0039 ainda não rodada), o cookie já resolve neste aparelho.
   if (error && !/idioma/.test(error.message)) return { erro: true };

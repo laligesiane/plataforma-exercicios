@@ -83,6 +83,7 @@ export const es: Dicionario = {
     enviando: "Enviando...",
     receberCodigo: "Recibir código",
     codigo: "Código",
+    colarCodigo: "Pegar código",
     conferindo: "Comprobando...",
     outroEmail: "Usar otro correo",
     mandarDeNovo: "Enviar de nuevo",
