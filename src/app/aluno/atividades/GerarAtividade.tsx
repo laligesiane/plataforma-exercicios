@@ -23,27 +23,36 @@ export function GerarAtividade({ resumos, materias, cursos }: Props) {
   const [tipos, setTipos] = useState<TipoSemIa[]>(["quiz", "verdadeiro-falso"]);
   const [quantidade, setQuantidade] = useState<number>(5);
   const [fonte, setFonte] = useState("");
+  // Fechado por padrão: a página de Atividades mostra primeiro as atividades, não um formulário.
+  const [aberto, setAberto] = useState(false);
   const d = useDicionario();
   const tx = d.gerarAtividade;
   const comResumo = materias.filter((m) => m.resumos > 0);
 
   return (
-    <section aria-labelledby="titulo-gerar" className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
-      <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primaria-suave text-primaria">
+    <section aria-labelledby="titulo-gerar" className="mt-4 rounded-2xl border border-linha p-4 sm:p-5">
+      <div className="flex items-center gap-4">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primaria-suave text-primaria">
           <Icone nome="brilho" className="size-6" />
         </span>
-        <div>
-          <h2 id="titulo-gerar" className="text-lg font-bold">
+        <div className="min-w-0 grow">
+          <h3 id="titulo-gerar" className="font-extrabold">
             {tx.titulo}
-          </h2>
-          <p className="mt-0.5 text-sm text-tinta-suave">
-            {tx.texto}
-          </p>
+          </h3>
+          <p className="text-sm text-tinta-suave">{tx.texto}</p>
         </div>
+        <button
+          type="button"
+          onClick={() => setAberto((v) => !v)}
+          aria-expanded={aberto}
+          aria-controls="gerar-corpo"
+          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-bold ${aberto ? "bg-suave text-tinta-suave" : "bg-primaria text-white"}`}
+        >
+          {aberto ? tx.fechar : tx.abrir}
+        </button>
       </div>
 
-      {resumos.length === 0 ? (
+      {!aberto ? null : resumos.length === 0 ? (
         <p className="mt-4 text-sm text-tinta-suave">
           {tx.semResumos}{" "}
           <Link href="/aluno/cursos" className="font-bold text-primaria hover:underline">
@@ -51,7 +60,7 @@ export function GerarAtividade({ resumos, materias, cursos }: Props) {
           </Link>
         </p>
       ) : (
-        <form action={acao} className="mt-5">
+        <form id="gerar-corpo" action={acao} className="mt-5">
           <label htmlFor="fonte" className={rotulo}>
             {tx.deOnde}
           </label>

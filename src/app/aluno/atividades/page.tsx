@@ -6,6 +6,7 @@ import { HorariosTurma } from "@/components/HorariosTurma";
 import type { Horario } from "@/lib/agenda";
 import { etiquetasDaAtividade } from "@/lib/atividades/modelo";
 import { camposResumo, tituloResumo, type Resumo } from "@/lib/resumos";
+import { rotuloPrazo } from "@/lib/parafazer";
 import { camposAula, hojeNoFuso, ultimaAula, type Aula } from "@/lib/aulas";
 import { descreverTurma } from "@/lib/turmas";
 import { exigirPapel } from "@/lib/perfil";
@@ -22,7 +23,7 @@ import { GerarAtividade } from "./GerarAtividade";
 /** Quantas atividades criadas pelo aluno aparecem aqui; o resto fica em "Ver todas". */
 const CRIADAS_NA_PAGINA = 6;
 
-type AtividadeResumo = { id: string; titulo: string; nivel: string; categoria: string; atualizada_em: string };
+type AtividadeResumo = { id: string; titulo: string; nivel: string; categoria: string; atualizada_em: string; prazo: string | null };
 
 
 export default async function AtividadesDoAluno({ searchParams }: { searchParams: Promise<{ codigo?: string }> }) {
@@ -47,7 +48,7 @@ export default async function AtividadesDoAluno({ searchParams }: { searchParams
     { data: praticasDb },
   ] = await Promise.all([
       supabase.from("turma").select("id, nome, trilha, materia, idioma_ensinado, idioma_instrucao").order("nome"),
-      supabase.from("atividade_turma").select("turma_id, ordem, atividade(id, titulo, nivel, categoria, materia, idioma_ensinado, atualizada_em)").order("ordem"),
+      supabase.from("atividade_turma").select("turma_id, ordem, atividade(id, titulo, nivel, categoria, materia, idioma_ensinado, atualizada_em, prazo)").order("ordem"),
       supabase.from("resposta").select("atividade_id, item_id").eq("aluno_id", perfil.id),
       supabase.from("turma_horario").select("id, turma_id, dia_semana, hora_inicio, duracao_min, fuso"),
       supabase.from("aula").select(camposAula).order("data", { ascending: false }),
@@ -93,44 +94,20 @@ export default async function AtividadesDoAluno({ searchParams }: { searchParams
 
   return (
     <LayoutConta titulo={tx.titulo} descricao={tx.descricao}>
-      <CartaoRepasar alunoId={perfil.id} />
-      <CampoCodigoTurma invalido={codigo === "invalido"} />
-      <GerarAtividade
-        resumos={todosResumos.map((r) => ({ id: r.id, nome: r.titulo_exibido, origem: r.origem }))}
-        materias={materias}
-        cursos={(cursosDb ?? []).map((c) => ({ id: c.id as string, nome: c.nome as string }))}
-      />
-
-      {praticas.length > 0 && (
-        <section className="mt-8">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-bold">{tx.criadasPorVoce}</h2>
-            {praticas.length > CRIADAS_NA_PAGINA && (
-              <Link href="/aluno/praticas" className="text-sm font-bold text-primaria hover:underline">
-                {tx.verTodas}
-              </Link>
-            )}
+      {/* As atividades vêm primeiro: é o que o aluno veio buscar. Ferramentas e código ficam depois. */}
+      {(turmas ?? []).length === 0 && (
+        <div className="mt-8 rounded-2xl border border-dashed border-linha p-6 text-center">
+          <p className="font-semibold">{tx.semTurma}</p>
+          <p className="mt-1 text-sm text-tinta-suave">{tx.semTurmaTexto}</p>
+          <div className="mx-auto max-w-md text-left">
+            <CampoCodigoTurma invalido={codigo === "invalido"} />
           </div>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {praticas.slice(0, CRIADAS_NA_PAGINA).map((p) => {
-              const itens = contarItens(p.exercicios);
-              return (
-                <li key={p.id}>
-                  <Link
-                    href={`/aluno/praticas/${p.id}`}
-                    className="block h-full rounded-2xl border border-linha p-5 transition-colors hover:border-primaria"
-                  >
-                    <span className="block font-bold">{p.titulo}</span>
-                    <span className="mt-1 block text-sm text-tinta-suave">
-                      {itens === 1 ? tx.pergunta1 : fmt(tx.perguntasN, { n: itens })} · {formatoData.format(new Date(p.criada_em))}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+          <Link href="/experimente" className="mt-3 inline-block text-sm font-bold text-primaria hover:underline">
+            {d.aluno.experimentarDemo}
+          </Link>
+        </div>
       )}
+
       {(turmas ?? []).map((turma) => {
         // Na trilha vale a ordem do professor; fora dela, as mais recentes primeiro.
         const daTurma = porTurma.get(turma.id) ?? [];
@@ -145,27 +122,11 @@ export default async function AtividadesDoAluno({ searchParams }: { searchParams
           <section key={turma.id} className="mt-8">
             <h2 className="text-lg font-bold">{turma.nome}</h2>
             <p className="text-sm text-tinta-suave">{descreverTurma(turma, d.linguas, idioma)}</p>
-            <div className="mt-3">
-              <HorariosTurma horarios={horariosPorTurma.get(turma.id) ?? []} nomeTurma={turma.nome} />
-            </div>
-            {ultima && (
-              <div className="mt-3">
-                <CartaoAula
-                  aula={ultima}
-                  destaque={tx.ultimaAula}
-                  resumos={resumos.filter((r) => r.aula_id === ultima.id).map(linkResumo)}
-                />
-                {aulas.length > 1 && (
-                  <Link href={`/aluno/turmas/${turma.id}`} className="mt-2 inline-block text-sm font-bold text-primaria hover:underline">
-                    {fmt(tx.verTodasAulas, { n: aulas.length })}
-                  </Link>
-                )}
-              </div>
-            )}
             {atividades.length > 0 ? (
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {atividades.map((a, i) => {
                   const feitos = respondidos.get(a.id)?.size ?? 0;
+                  const prazo = a.enviada ? null : rotuloPrazo(a.prazo, hoje, d.datas);
                   if (!a.liberada) {
                     return (
                       <li key={a.id}>
@@ -206,6 +167,13 @@ export default async function AtividadesDoAluno({ searchParams }: { searchParams
                             tx.nova
                           )}
                         </span>
+                        {prazo && (
+                          <span
+                            className={`mt-3 ml-2 inline-flex rounded-full px-3 py-1 text-xs font-bold ${prazo.atrasado ? "bg-erro-fundo text-erro" : "bg-suave text-tinta-suave"}`}
+                          >
+                            {prazo.texto}
+                          </span>
+                        )}
                       </Link>
                     </li>
                   );
@@ -216,19 +184,68 @@ export default async function AtividadesDoAluno({ searchParams }: { searchParams
                 {tx.nenhumaPublicada}
               </p>
             )}
+            <div className="mt-3">
+              <HorariosTurma horarios={horariosPorTurma.get(turma.id) ?? []} nomeTurma={turma.nome} />
+            </div>
+            {ultima && (
+              <div className="mt-3">
+                <CartaoAula
+                  aula={ultima}
+                  destaque={tx.ultimaAula}
+                  resumos={resumos.filter((r) => r.aula_id === ultima.id).map(linkResumo)}
+                />
+                {aulas.length > 1 && (
+                  <Link href={`/aluno/turmas/${turma.id}`} className="mt-2 inline-block text-sm font-bold text-primaria hover:underline">
+                    {fmt(tx.verTodasAulas, { n: aulas.length })}
+                  </Link>
+                )}
+              </div>
+            )}
           </section>
         );
       })}
 
-      {(turmas ?? []).length === 0 && (
-        <div className="mt-8 rounded-2xl border border-dashed border-linha p-6 text-center">
-          <p className="font-semibold">{tx.semTurma}</p>
-          <p className="mt-1 text-sm text-tinta-suave">{tx.semTurmaTexto}</p>
-          <Link href="/experimente" className="mt-3 inline-block text-sm font-bold text-primaria hover:underline">
-            {d.aluno.experimentarDemo}
-          </Link>
-        </div>
+      {praticas.length > 0 && (
+        <section className="mt-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-lg font-bold">{tx.criadasPorVoce}</h2>
+            {praticas.length > CRIADAS_NA_PAGINA && (
+              <Link href="/aluno/praticas" className="text-sm font-bold text-primaria hover:underline">
+                {tx.verTodas}
+              </Link>
+            )}
+          </div>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+            {praticas.slice(0, CRIADAS_NA_PAGINA).map((p) => {
+              const itens = contarItens(p.exercicios);
+              return (
+                <li key={p.id}>
+                  <Link
+                    href={`/aluno/praticas/${p.id}`}
+                    className="block h-full rounded-2xl border border-linha p-5 transition-colors hover:border-primaria"
+                  >
+                    <span className="block font-bold">{p.titulo}</span>
+                    <span className="mt-1 block text-sm text-tinta-suave">
+                      {itens === 1 ? tx.pergunta1 : fmt(tx.perguntasN, { n: itens })} · {formatoData.format(new Date(p.criada_em))}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
+
+      <section aria-label={tx.maisFormas} className="mt-10">
+        <h2 className="text-lg font-bold">{tx.maisFormas}</h2>
+        <CartaoRepasar alunoId={perfil.id} />
+        <GerarAtividade
+          resumos={todosResumos.map((r) => ({ id: r.id, nome: r.titulo_exibido, origem: r.origem }))}
+          materias={materias}
+          cursos={(cursosDb ?? []).map((c) => ({ id: c.id as string, nome: c.nome as string }))}
+        />
+        {(turmas ?? []).length > 0 && <CampoCodigoTurma invalido={codigo === "invalido"} />}
+      </section>
     </LayoutConta>
   );
 }

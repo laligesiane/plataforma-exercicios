@@ -3,14 +3,15 @@ import { irParaCodigo } from "@/app/t/[codigo]/actions";
 import { botaoSecundario, campo } from "@/components/ui/estilos";
 
 /** "Tenho um código": o aluno digita o código que o professor mostrou e entra na turma. */
-export async function CampoCodigoTurma({ invalido }: { invalido?: boolean }) {
+/** compacto: sem fundo e com o rótulo só para leitor de tela, para usar dentro de outro cartão. */
+export async function CampoCodigoTurma({ invalido, compacto }: { invalido?: boolean; compacto?: boolean }) {
   const tx = (await obterDicionario()).turma;
   return (
-    <form action={irParaCodigo} className="mt-6 rounded-2xl bg-suave p-4">
-      <label htmlFor="codigo-turma" className="text-sm font-bold">
+    <form action={irParaCodigo} className={compacto ? "mt-3" : "mt-6 rounded-2xl bg-suave p-4"}>
+      <label htmlFor="codigo-turma" className={compacto ? "sr-only" : "text-sm font-bold"}>
         {tx.codigoPergunta}
       </label>
-      <div className="mt-2 flex gap-2">
+      <div className={`${compacto ? "" : "mt-2 "}flex gap-2`}>
         <input
           id="codigo-turma"
           name="codigo"

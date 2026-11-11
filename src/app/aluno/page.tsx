@@ -17,6 +17,8 @@ import { carregarCursos, SEM_CURSO } from "./cursos/dados";
 import { SequenciaBrotinho } from "./SequenciaBrotinho";
 import { carregarResumosDoAluno } from "./dados";
 import { LayoutConta } from "./LayoutConta";
+import { CampoCodigoTurma } from "@/components/CampoCodigoTurma";
+import { icones } from "@/components/navegacao";
 
 
 export default async function MinhaConta() {
@@ -118,6 +120,9 @@ export default async function MinhaConta() {
     t: d.datas,
   });
 
+  // Conta nova, sem turma e sem matéria: em vez de zeros, mostra os dois caminhos para começar.
+  const novo = (materias ?? []).length === 0 && (turmas ?? []).length === 0;
+
   const continuar = continuarDeOndeParou(
     (momentosResposta ?? []) as { atividade_id: string; criada_em: string }[],
     porAtividade,
@@ -141,44 +146,58 @@ export default async function MinhaConta() {
     },
   ];
 
+  const agendaCheia = itensHoje.length > 0;
+  const agenda = (
+    <AgendaHoje
+      className="mt-8"
+      itens={itensHoje}
+      proxima={proxima}
+      pedidosAguardando={pendentes ?? 0}
+      podeMarcar={(turmas ?? []).length > 0}
+    />
+  );
+
   return (
     <LayoutConta titulo={perfil.nome ? fmt(tx.olaNome, { nome: perfil.nome }) : tx.ola} descricao={tx.descricao}>
-      {continuar.length > 0 && (
-        <section aria-label={tx.continuar} className="mt-8">
-          <h2 className="text-sm font-bold tracking-wide text-tinta-suave uppercase">{tx.continuar}</h2>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {continuar.map((c) => (
-              <li key={c.href}>
-                <Link
-                  href={c.href}
-                  className="flex items-center justify-between gap-3 rounded-2xl border-2 border-linha p-4 transition-colors hover:border-primaria"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold text-primaria">{c.tipo === "Atividade" ? d.datas.atividade : d.datas.resumo}</span>
-                    <span className="block truncate font-extrabold">{c.titulo}</span>
-                  </span>
-                  <span className="shrink-0 rounded-full bg-primaria px-3.5 py-1 text-sm font-bold text-white" aria-hidden>
-                    {c.tipo === "Atividade" ? tx.botaoContinuar : tx.abrir}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+      {novo && (
+        <section aria-labelledby="boas-vindas" className="mt-8 rounded-2xl bg-primaria-suave p-5 sm:p-6">
+          <h2 id="boas-vindas" className="text-lg font-extrabold">
+            {tx.boasVindas}
+          </h2>
+          <p className="mt-1 text-sm">{tx.boasVindasTexto}</p>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="rounded-2xl bg-fundo p-4">
+              <p className="flex items-center gap-2 font-bold">
+                <span className="text-primaria" aria-hidden>
+                  {icones.turmas}
+                </span>
+                {tx.tenhoProfessor}
+              </p>
+              <p className="mt-1 text-sm text-tinta-suave">{tx.tenhoProfessorTexto}</p>
+              <CampoCodigoTurma compacto />
+            </div>
+            <Link href="/aluno/cursos" className="block rounded-2xl bg-fundo p-4 transition-colors hover:ring-2 hover:ring-primaria">
+              <span className="flex items-center gap-2 font-bold">
+                <span className="text-primaria" aria-hidden>
+                  {icones.materias}
+                </span>
+                {tx.estudoSozinho}
+              </span>
+              <span className="mt-1 block text-sm text-tinta-suave">{tx.estudoSozinhoTexto}</span>
+              <span className="mt-4 inline-block rounded-full bg-primaria px-4 py-1.5 text-sm font-bold text-white">{tx.criarCurso}</span>
+            </Link>
+          </div>
+          <Link href="/experimente" className="mt-4 inline-block text-sm font-bold text-primaria hover:underline">
+            {tx.experimentarDemo}
+          </Link>
         </section>
       )}
 
-      <AgendaHoje
-        className={continuar.length > 0 ? "mt-6" : "mt-8"}
-        itens={itensHoje}
-        proxima={proxima}
-        pedidosAguardando={pendentes ?? 0}
-        podeMarcar={(turmas ?? []).length > 0}
-      />
-
-      <SequenciaBrotinho dias={diasEstudados} hoje={hoje} />
+      {/* Com algo para hoje, a agenda vem primeiro; sem nada, o "Para fazer" sobe e a agenda vai para depois. */}
+      {!novo && agendaCheia && agenda}
 
       {paraFazer.length > 0 && (
-        <section className="mt-6 rounded-2xl border border-linha p-5 sm:p-6">
+        <section className={`${agendaCheia ? "mt-6" : "mt-8"} rounded-2xl border border-linha p-5 sm:p-6`}>
           <h2 className="text-lg font-bold">{tx.paraFazer}</h2>
           <ul className="mt-2 divide-y divide-linha">
             {paraFazer.slice(0, 6).map((p) => {
@@ -209,6 +228,8 @@ export default async function MinhaConta() {
         </section>
       )}
 
+      {!novo && !agendaCheia && agenda}
+
       {(paraRepassar ?? 0) > 0 && (
         <Link
           href="/aluno/revisar"
@@ -224,6 +245,33 @@ export default async function MinhaConta() {
         </Link>
       )}
 
+      {continuar.length > 0 && (
+        <section aria-label={tx.continuar} className="mt-6">
+          <h2 className="text-sm font-bold tracking-wide text-tinta-suave uppercase">{tx.continuar}</h2>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {continuar.map((c) => (
+              <li key={c.href}>
+                <Link
+                  href={c.href}
+                  className="flex items-center justify-between gap-3 rounded-2xl border-2 border-linha p-4 transition-colors hover:border-primaria"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-xs font-bold text-primaria">{c.tipo === "Atividade" ? d.datas.atividade : d.datas.resumo}</span>
+                    <span className="block truncate font-extrabold">{c.titulo}</span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-primaria px-3.5 py-1 text-sm font-bold text-white" aria-hidden>
+                    {c.tipo === "Atividade" ? tx.botaoContinuar : tx.abrir}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <SequenciaBrotinho dias={diasEstudados} hoje={hoje} />
+
+      {!novo && (
       <ul className="mt-6 grid grid-cols-2 gap-3">
         {atalhos.map((a) => (
           <li key={a.href}>
@@ -235,6 +283,7 @@ export default async function MinhaConta() {
           </li>
         ))}
       </ul>
+      )}
 
       {(materias ?? []).length > 0 && (
         <section className="mt-8">
@@ -298,20 +347,6 @@ export default async function MinhaConta() {
         </section>
       )}
 
-      {(materias ?? []).length === 0 && (turmas ?? []).length === 0 && (
-        <div className="mt-8 rounded-2xl border border-dashed border-linha p-6 text-center">
-          <p className="font-semibold">{tx.comeceCurso}</p>
-          <p className="mt-1 text-sm text-tinta-suave">{tx.comeceCursoTexto}</p>
-          <div className="mt-3 flex flex-wrap justify-center gap-4">
-            <Link href="/aluno/cursos" className="text-sm font-bold text-primaria hover:underline">
-              {tx.criarCurso}
-            </Link>
-            <Link href="/experimente" className="text-sm font-bold text-primaria hover:underline">
-              {tx.experimentarDemo}
-            </Link>
-          </div>
-        </div>
-      )}
     </LayoutConta>
   );
 }
