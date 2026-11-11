@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { EstadoFormulario } from "@/components/ui/Mensagem";
 import { ehIdioma } from "@/lib/idiomas";
+import { niveis } from "@/lib/atividades/modelo";
 import { mensagemDeLimite } from "@/lib/limites";
 import { exigirPapel } from "@/lib/perfil";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
@@ -23,6 +24,8 @@ export async function criarTurma(_estado: EstadoFormulario, formData: FormData):
   const idiomaEnsinado = String(formData.get("idioma_ensinado") ?? "");
   const idiomaInstrucao = String(formData.get("idioma_instrucao") ?? "");
   const materia = String(formData.get("materia") ?? "").trim().slice(0, 80);
+  const nivelEscolhido = String(formData.get("nivel") ?? "");
+  const nivel = (niveis as readonly string[]).includes(nivelEscolhido) ? nivelEscolhido : null;
   if (!nome) return { erro: (await tx()).nomeTurma };
   const palavrao = await avisoPalavrao(nome, materia);
   if (palavrao) return { erro: palavrao };
@@ -34,7 +37,7 @@ export async function criarTurma(_estado: EstadoFormulario, formData: FormData):
   const assunto =
     tipo === "materia"
       ? { materia, idioma_ensinado: null, idioma_instrucao: null }
-      : { materia: "", idioma_ensinado: idiomaEnsinado, idioma_instrucao: idiomaInstrucao };
+      : { materia: "", idioma_ensinado: idiomaEnsinado, idioma_instrucao: idiomaInstrucao, nivel };
 
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase

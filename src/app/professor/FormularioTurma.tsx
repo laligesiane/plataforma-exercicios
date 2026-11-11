@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, campo, rotulo } from "@/components/ui/estilos";
 import { idiomaNaMateria, idiomas, type Idioma } from "@/lib/idiomas";
+import { niveis } from "@/lib/atividades/modelo";
 import { AvisoMateriaIdioma } from "./AvisoMateriaIdioma";
 import { sugestoesMateria } from "@/lib/turmas";
 import { criarTurma } from "./actions";
@@ -88,6 +89,19 @@ export function FormularioTurma() {
               {opcoes.map(([codigo, nome]) => (
                 <option key={codigo} value={codigo}>
                   {nome}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="nivel" className={rotulo}>
+              {t.nivel}
+            </label>
+            <select id="nivel" name="nivel" defaultValue="" className={campo}>
+              <option value="">{t.nivelNaoInformar}</option>
+              {niveis.map((n) => (
+                <option key={n} value={n}>
+                  {n}
                 </option>
               ))}
             </select>

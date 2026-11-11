@@ -29,7 +29,7 @@ export default async function TurmaDoAluno({ params, searchParams }: { params: P
 
   const [{ data: turma }, { data: aulasDb }, { data: resumosDb }, { data: atribuicoes }, { data: respostas }, { data: envios }, { data: horarios }] =
     await Promise.all([
-      supabase.from("turma").select("id, nome, trilha, materia, idioma_ensinado, idioma_instrucao").eq("id", id).maybeSingle(),
+      supabase.from("turma").select("id, nome, trilha, materia, idioma_ensinado, idioma_instrucao, nivel").eq("id", id).maybeSingle(),
       supabase.from("aula").select(camposAula).eq("turma_id", id).order("data", { ascending: false }),
       supabase.from("resumo").select(camposResumo).eq("turma_id", id).order("atualizado_em", { ascending: false }),
       supabase

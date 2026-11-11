@@ -14,3 +14,11 @@ describe("descreverTurma", () => {
     expect(descreverTurma({ idioma_ensinado: "en", idioma_instrucao: "es" })).toBe("Inglês explicado em espanhol");
   });
 });
+
+describe("nível da turma de idioma", () => {
+  it("aparece depois do idioma quando existe", () => {
+    expect(descreverTurma({ idioma_ensinado: "es", idioma_instrucao: "pt", nivel: "A2" })).toBe("Espanhol explicado em português · A2");
+    expect(descreverTurma({ idioma_ensinado: "es", idioma_instrucao: "pt", nivel: null })).toBe("Espanhol explicado em português");
+    expect(descreverTurma({ materia: "Química", idioma_ensinado: null, idioma_instrucao: null, nivel: "B1" })).toBe("Química");
+  });
+});

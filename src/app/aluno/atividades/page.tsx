@@ -45,7 +45,7 @@ export default async function AtividadesDoAluno({ searchParams }: { searchParams
     { data: cursosDb },
     { data: praticasDb },
   ] = await Promise.all([
-      supabase.from("turma").select("id, nome, trilha, materia, idioma_ensinado, idioma_instrucao").order("nome"),
+      supabase.from("turma").select("id, nome, trilha, materia, idioma_ensinado, idioma_instrucao, nivel").order("nome"),
       supabase.from("atividade_turma").select("turma_id, ordem, atividade(id, titulo, nivel, categoria, materia, idioma_ensinado, atualizada_em, prazo)").order("ordem"),
       supabase.from("resposta").select("atividade_id, item_id").eq("aluno_id", perfil.id),
       supabase.from("turma_horario").select("id, turma_id, dia_semana, hora_inicio, duracao_min, fuso"),
