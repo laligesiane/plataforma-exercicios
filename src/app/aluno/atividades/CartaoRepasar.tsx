@@ -34,7 +34,7 @@ export async function CartaoRepasar({ alunoId }: { alunoId: string }) {
   return (
     <Link
       href="/aluno/revisar"
-      className={`mt-6 flex items-center gap-4 rounded-2xl border-2 p-4 transition-colors hover:bg-primaria-suave ${
+      className={`mt-3 flex items-center gap-4 rounded-2xl border-2 p-4 transition-colors hover:bg-primaria-suave ${
         hojeN > 0 ? "border-primaria" : "border-linha hover:border-primaria"
       }`}
     >

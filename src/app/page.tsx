@@ -113,9 +113,10 @@ export default async function Inicio() {
         {/* Abertura */}
         <section className="relative mx-auto grid w-full max-w-5xl items-center gap-12 px-4 pt-10 pb-20 md:grid-cols-[1.1fr_1fr] md:pt-16">
           <div className="min-w-0">
+            {/* No celular a faixa "Grátis" já vem antes do título; o selo do app fica para a seção do app, mais abaixo. */}
             <a
               href="#app"
-              className="entrada inline-flex items-center gap-2 rounded-full border border-linha bg-fundo py-1 pr-3.5 pl-1.5 text-sm font-bold text-tinta shadow-sm transition-colors hover:border-primaria"
+              className="entrada hidden items-center gap-2 sm:inline-flex rounded-full border border-linha bg-fundo py-1 pr-3.5 pl-1.5 text-sm font-bold text-tinta shadow-sm transition-colors hover:border-primaria"
             >
               <span className="flex size-6 items-center justify-center rounded-full bg-primaria-suave text-primaria">
                 <IconeCelular className="size-4" />
@@ -126,7 +127,7 @@ export default async function Inicio() {
                 <span className="relative size-2 rounded-full bg-primaria" />
               </span>
             </a>
-            <p className="entrada mt-6 text-sm font-bold tracking-wide text-primaria uppercase" style={atraso(1)}>
+            <p className="entrada text-sm font-bold tracking-wide text-primaria uppercase sm:mt-6" style={atraso(1)}>
               {d.origem}
             </p>
             <h1

@@ -53,13 +53,13 @@ export default async function ResumoDoAluno({ params }: { params: Promise<{ id: 
       <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
-            href={materia ? `/aluno/materias/${materia.id}` : "/aluno/materias#das-turmas"}
+            href={materia ? `/aluno/materias/${materia.id}` : data.turma_id ? `/aluno/turmas/${data.turma_id}?aba=resumos` : "/aluno/cursos#das-turmas"}
             className="inline-flex min-w-0 items-center gap-1.5 text-sm font-bold text-tinta-suave hover:text-primaria"
           >
             <svg viewBox="0 0 24 24" className="size-4 shrink-0" aria-hidden fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
               <path d="M15 5l-7 7 7 7" />
             </svg>
-            <span className="truncate">{materia ? materia.nome : tx.dasTurmas}</span>
+            <span className="truncate">{materia ? materia.nome : (turma?.nome ?? tx.dasTurmas)}</span>
           </Link>
           <AcoesResumo
             id={data.id}
@@ -73,6 +73,19 @@ export default async function ResumoDoAluno({ params }: { params: Promise<{ id: 
         <div className="mt-5">
           <VerResumo resumo={data as unknown as Resumo} subtitulo={subtitulo} idiomaDoCurso={idiomaDoCurso} />
         </div>
+
+        {/* Fim da leitura: um convite para praticar o que acabou de ler. */}
+        {temTexto && (
+          <section className="esconder-no-foco mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-primaria p-5 sm:p-6">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold">{tx.agoraPratique}</h2>
+              <p className="mt-1 text-sm text-tinta-suave">{tx.agoraPratiqueTexto}</p>
+            </div>
+            <Link href={`/aluno/resumos/${data.id}/jogar`} className={`${botaoPrimario} shrink-0`}>
+              {tx.cartoesEJogos}
+            </Link>
+          </section>
+        )}
 
         {temTexto && iaConfigurada() && (
           <section className="esconder-no-foco mt-10 rounded-2xl bg-primaria-suave p-5 sm:p-6">

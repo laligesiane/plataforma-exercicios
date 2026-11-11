@@ -9,10 +9,22 @@ import { InstalarApp } from "@/components/InstalarApp";
 import { Avatar } from "@/components/Avatar";
 import { PainelIdioma } from "@/components/EscolherIdioma";
 import { useDicionario } from "@/i18n/cliente";
-import { abaAtiva, abasAluno, abasProfessor, icones, maisAluno, semBarra, type Item } from "@/components/navegacao";
+import { abaAtiva, abasAluno, abasProfessor, IconeComAviso, icones, maisAluno, semBarra, type Item } from "@/components/navegacao";
+import type { Avisos } from "@/lib/avisos/contar";
+import { fmt } from "@/i18n/config";
 
 /** Barra de abas presa embaixo, só no celular. "Mais" abre uma folha com o resto do menu, a leitura e o Sair. */
-export function BarraInferior({ papel, comPraticas = false, foto = null }: { papel: "aluno" | "professor"; comPraticas?: boolean; foto?: string | null }) {
+export function BarraInferior({
+  papel,
+  comPraticas = false,
+  foto = null,
+  avisos = {},
+}: {
+  papel: "aluno" | "professor";
+  comPraticas?: boolean;
+  foto?: string | null;
+  avisos?: Avisos;
+}) {
   const caminho = usePathname();
   const d = useDicionario();
   const [aberto, setAberto] = useState(false);
@@ -29,12 +41,15 @@ export function BarraInferior({ papel, comPraticas = false, foto = null }: { pap
 
   // Com foto, o item "Perfil" mostra a foto no lugar do ícone.
   const iconePerfil = foto ? <Avatar foto={foto} className="size-6" /> : icones.perfil;
-  const comFoto = (itens: Item[]) => itens.map((i) => (i.href === "/perfil" ? { ...i, icone: iconePerfil } : i));
-  const abas = papel === "aluno" ? abasAluno : comFoto(abasProfessor);
+  // Perfil fica no "Mais" (para aluno e professor): a barra da professora tinha 6 itens e ficava apertada.
+  const abas = papel === "aluno" ? abasAluno : abasProfessor;
   const mais: Item[] =
     papel === "aluno"
       ? [...maisAluno(comPraticas), { href: "/perfil", chave: "perfil", icone: iconePerfil }]
-      : [{ href: "/professor/site", chave: "siteProfessor", icone: icones.site }];
+      : [
+          { href: "/professor/site", chave: "siteProfessor", icone: icones.site },
+          { href: "/perfil", chave: "perfil", icone: iconePerfil },
+        ];
   const maisAtivo = mais.some((m) => abaAtiva(caminho, m.href));
 
   const estiloAba = (ativa: boolean) =>
@@ -92,7 +107,11 @@ export function BarraInferior({ papel, comPraticas = false, foto = null }: { pap
             return (
               <li key={a.href} className="flex flex-1">
                 <Link href={a.href} aria-current={ativa ? "page" : undefined} className={estiloAba(ativa)}>
-                  {a.icone}
+                  <IconeComAviso
+                    icone={a.icone}
+                    n={avisos[a.chave as keyof Avisos]}
+                    rotulo={fmt(d.menu.avisoN, { n: avisos[a.chave as keyof Avisos] ?? 0 })}
+                  />
                   <span className="truncate">{d.menu[a.chave]}</span>
                 </Link>
               </li>

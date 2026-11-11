@@ -4,6 +4,7 @@ import { obterDicionario } from "@/i18n/servidor";
 import { Cabecalho } from "@/components/Cabecalho";
 import { etiquetasDaAtividade } from "@/lib/atividades/modelo";
 import { exigirPapel } from "@/lib/perfil";
+import { contarSemCorrecao } from "@/lib/avisos/contar";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { duplicarAtividade } from "./actions";
 import { BotaoNovaAtividade } from "./novo-botao";
@@ -16,7 +17,7 @@ export default async function AtividadesProfessor({ searchParams }: { searchPara
   const supabase = await criarClienteServidor();
   const { data: atividades, error } = await supabase
     .from("atividade")
-    .select("id, titulo, nivel, categoria, materia, idioma_ensinado, publicada, publica, exercicio(count), atividade_turma(turma(nome)), duvida(resposta)")
+    .select("id, titulo, nivel, categoria, materia, idioma_ensinado, publicada, publica, exercicio(count), atividade_turma(turma(nome)), duvida(resposta), producao(id, correcao(producao_id))")
     .eq("professor_id", professor.id)
     .order("atualizada_em", { ascending: false });
 
@@ -97,6 +98,17 @@ export default async function AtividadesProfessor({ searchParams }: { searchPara
                           className="rounded-full bg-aviso-fundo px-2.5 py-0.5 text-xs font-bold text-aviso"
                         >
                           {abertas === 1 ? t.duvida1 : fmt(t.duvidasN, { n: abertas })}
+                        </Link>
+                      ) : null;
+                    })()}
+                    {(() => {
+                      const paraCorrigir = contarSemCorrecao((a.producao ?? []) as { correcao: unknown }[]);
+                      return paraCorrigir > 0 ? (
+                        <Link
+                          href={`/professor/atividades/${a.id}/producoes`}
+                          className="rounded-full bg-primaria-suave px-2.5 py-0.5 text-xs font-bold text-primaria"
+                        >
+                          {paraCorrigir === 1 ? t.corrigir1 : fmt(t.corrigirN, { n: paraCorrigir })}
                         </Link>
                       ) : null;
                     })()}

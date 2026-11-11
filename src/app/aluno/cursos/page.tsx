@@ -5,7 +5,8 @@ import { exigirPapel } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { carregarResumosDoAluno } from "../dados";
 import { LayoutConta } from "../LayoutConta";
-import { ListaResumos } from "../ListaResumos";
+import Link from "next/link";
+import { icones } from "@/components/navegacao";
 import { FormularioCurso } from "../materias/FormularioCurso";
 import { FormularioMateria } from "../materias/FormularioMateria";
 import { CartaoCurso } from "./CartaoCurso";
@@ -16,22 +17,56 @@ export default async function MeusCursos() {
   const supabase = await criarClienteServidor();
   const d = await obterDicionario();
   const tx = d.cursos;
-  const [{ cursos, semCurso, resumosSemCurso, totalMaterias }, { data: plano }, todosResumos] = await Promise.all([
+  const [{ cursos, semCurso, resumosSemCurso, totalMaterias }, { data: plano }, todosResumos, { data: turmas }] = await Promise.all([
     carregarCursos(),
     supabase.from("plano").select("max_materias").eq("id", perfil.plano_id).single(),
     carregarResumosDoAluno(),
+    supabase.from("turma").select("id, nome").order("nome"),
   ]);
   // Resumos e mapas que os professores compartilharam nas turmas (não pertencem a uma matéria do aluno).
   const dasTurmas = todosResumos.filter((r) => r.turma_id);
   const maxMaterias = limite(plano?.max_materias);
   const podeCriar = !chegouAoLimite(totalMaterias, plano?.max_materias);
   const nada = cursos.length === 0 && semCurso.length === 0;
+  const temTurma = (turmas ?? []).length > 0;
 
   return (
     <LayoutConta
       titulo={tx.titulo}
       descricao={tx.descricao}
     >
+      {/* Resumos dos professores ficam na página de cada turma; aqui ela aparece primeiro, para não se perder. */}
+      {temTurma && (
+        <section id="das-turmas" className="mt-6 scroll-mt-24" aria-labelledby="titulo-das-turmas">
+          <h2 id="titulo-das-turmas" className="text-lg font-bold">
+            {tx.dasTurmas}
+          </h2>
+          <p className="text-sm text-tinta-suave">{tx.dasTurmasTexto}</p>
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {(turmas ?? []).map((t) => {
+              const n = dasTurmas.filter((r) => r.turma_id === t.id).length;
+              return (
+                <li key={t.id}>
+                  <Link
+                    href={`/aluno/turmas/${t.id}?aba=resumos`}
+                    className="flex h-full items-center gap-3 rounded-2xl border border-linha p-4 transition-colors hover:border-primaria"
+                  >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primaria-suave text-primaria" aria-hidden>
+                      {icones.turmas}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-bold">{t.nome}</span>
+                      <span className="block text-sm text-tinta-suave">{n === 1 ? d.aluno.resumos1 : fmt(d.aluno.resumosN, { n })}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          {!nada && <h2 className="mt-8 text-lg font-bold">{tx.titulo}</h2>}
+        </section>
+      )}
+
       {!nada && (
         <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {cursos.map((c) => (
@@ -63,14 +98,14 @@ export default async function MeusCursos() {
         </ul>
       )}
 
-      {nada && (
+      {nada && !temTurma && (
         <p className="mt-6 rounded-3xl border border-dashed border-linha p-5 text-sm text-tinta-suave">
           {tx.vazio}
         </p>
       )}
 
       <div className="mt-8 space-y-3">
-        <details className="rounded-2xl border border-linha p-5" open={nada}>
+        <details className="rounded-2xl border border-linha p-5" open={nada && !temTurma}>
           <summary className="cursor-pointer font-bold text-primaria">{tx.novoCurso}</summary>
           <p className="mt-2 mb-4 text-sm text-tinta-suave">
             {tx.novoCursoTexto}
@@ -91,15 +126,6 @@ export default async function MeusCursos() {
         )}
       </div>
 
-      {dasTurmas.length > 0 && (
-        <section id="das-turmas" className="mt-10 scroll-mt-24" aria-labelledby="titulo-das-turmas">
-          <h2 id="titulo-das-turmas" className="text-xl font-extrabold">
-            {tx.dasTurmas}
-          </h2>
-          <p className="mt-1 text-sm text-tinta-suave">{tx.dasTurmasTexto}</p>
-          <ListaResumos resumos={dasTurmas} vazio="" />
-        </section>
-      )}
     </LayoutConta>
   );
 }
