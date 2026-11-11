@@ -9,6 +9,7 @@ export const CAMINHOS_PRIVADOS = [
   "/aluno",
   "/professor",
   "/perfil",
+  "/painel",
   "/api/",
   "/auth/",
   "/bem-vindo",
