@@ -85,11 +85,31 @@ export async function editarCurso(_estado: EstadoFormulario, formData: FormData)
   return { sucesso: (await tx()).cursoSalvo };
 }
 
-/** Apaga só o curso. As matérias dele continuam, agora sem curso. */
+/** A função do banco ainda não existe (SQL 0043 não rodou): apagar direto pelas tabelas. */
+function semFuncao(error: { code?: string } | null) {
+  return error?.code === "PGRST202" || error?.code === "42883";
+}
+
+/** Apaga o curso, as matérias dele e os resumos dessas matérias. Se der errado, volta com aviso. */
 export async function apagarCurso(formData: FormData) {
   await exigirPapel("aluno");
   const supabase = await criarClienteServidor();
-  await supabase.from("curso").delete().eq("id", String(formData.get("id") ?? ""));
+  const id = String(formData.get("id") ?? "");
+  const { error } = await supabase.rpc("apagar_curso", { alvo: id });
+  let falha: unknown = error;
+  if (semFuncao(error)) {
+    // As matérias vão primeiro; os resumos delas saem junto (cascade da 0017).
+    const { error: erroMaterias } = await supabase.from("materia").delete().eq("curso_id", id);
+    const { data: apagado, error: erroCurso } = erroMaterias
+      ? { data: null, error: erroMaterias }
+      : await supabase.from("curso").delete().eq("id", id).select("id");
+    falha = erroCurso ?? (apagado?.length ? null : "curso_nao_apagado");
+  }
+  if (falha) {
+    console.error("apagarCurso", id, falha);
+    redirect(`/aluno/cursos/${id}?erro=excluir`);
+  }
+  revalidatePath("/aluno");
   revalidatePath("/aluno/cursos", "layout");
   redirect("/aluno/cursos");
 }
@@ -105,14 +125,25 @@ export async function moverMateria(materiaId: string, cursoId: string | null): P
   revalidatePath("/aluno");
 }
 
+/** Apaga a matéria e os resumos dela. Se der errado, volta para a matéria com aviso. */
 export async function apagarMateria(formData: FormData) {
   await exigirPapel("aluno");
   const supabase = await criarClienteServidor();
   const id = String(formData.get("id") ?? "");
   const { data } = await supabase.from("materia").select("curso_id").eq("id", id).maybeSingle();
-  await supabase.from("materia").delete().eq("id", id);
+  const { error } = await supabase.rpc("apagar_materia", { alvo: id });
+  let falha: unknown = error;
+  if (semFuncao(error)) {
+    const { data: apagada, error: erroMateria } = await supabase.from("materia").delete().eq("id", id).select("id");
+    falha = erroMateria ?? (apagada?.length ? null : "materia_nao_apagada");
+  }
+  if (falha) {
+    console.error("apagarMateria", id, falha);
+    redirect(`/aluno/materias/${id}?erro=excluir#excluir`);
+  }
   revalidatePath("/aluno");
   revalidatePath("/aluno/cursos", "layout");
+  revalidatePath(`/aluno/materias/${id}`);
   redirect(`/aluno/cursos/${data?.curso_id ?? "sem-curso"}`);
 }
 
