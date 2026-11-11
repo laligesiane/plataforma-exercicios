@@ -5,6 +5,7 @@ import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, campo, rotulo } from "@/components/ui/estilos";
 import { useDicionario } from "@/i18n/cliente";
 import { pedirNovaSenha } from "./actions";
+import { Captcha } from "@/components/auth/Captcha";
 
 export function FormularioEsqueci() {
   const [estado, acao, enviando] = useActionState(pedirNovaSenha, null);
@@ -18,6 +19,7 @@ export function FormularioEsqueci() {
         </label>
         <input id="email" name="email" type="email" autoComplete="email" required className={campo} />
       </div>
+      <Captcha reiniciar={estado} />
       <Mensagem estado={estado} />
       <button type="submit" disabled={enviando} className={`${botaoPrimario} w-full`}>
         {enviando ? d.esqueci.enviando : d.esqueci.botao}

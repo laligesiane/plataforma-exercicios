@@ -1,0 +1,45 @@
+# Backup do banco da Repasa (o Supabase grátis não guarda backup que dê para restaurar).
+# Roda todo domingo de madrugada e também pelo botão "Run workflow" na aba Actions.
+# Precisa do segredo SUPABASE_DB_URL (Settings > Secrets and variables > Actions) com o
+# endereço "Session pooler" do Supabase (Connect > Session pooler), com a senha do banco no lugar de [YOUR-PASSWORD].
+# A cópia fica guardada na própria execução, em "Artifacts", por 60 dias. Como restaurar: docs/backup.md.
+# Este arquivo precisa estar em .github/workflows/backup.yml para funcionar (ver docs/backup.md).
+name: Backup do banco
+
+on:
+  schedule:
+    - cron: "0 6 * * 0" # domingo, 3h da manhã em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    container: postgres:17
+    timeout-minutes: 20
+    steps:
+      - name: Copiar o banco
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Falta o segredo SUPABASE_DB_URL. Veja docs/backup.md."
+            exit 1
+          fi
+          data=$(date -u +%Y-%m-%d)
+          mkdir -p copia
+          # Tabelas e dados da Repasa (public), contas de login (auth) e lista de arquivos (storage).
+          pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=auth --schema=storage \
+            --file="copia/repasa-$data.dump"
+          ls -lh copia
+
+      - name: Guardar a cópia
+        uses: actions/upload-artifact@v4
+        with:
+          name: banco-repasa-${{ github.run_number }}
+          path: copia/
+          retention-days: 60
+          if-no-files-found: error

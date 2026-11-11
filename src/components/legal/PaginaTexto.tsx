@@ -1,15 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
+import { obterDicionario } from "@/i18n/servidor";
 
 /** Molde das páginas de texto (privacidade, termos, sugestões): título, data e seções com leitura confortável. */
-export function PaginaTexto({ titulo, subtitulo, children }: { titulo: string; subtitulo?: string; children: ReactNode }) {
+export function PaginaTexto({ titulo, subtitulo, aviso, children }: { titulo: string; subtitulo?: string; aviso?: string; children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <Cabecalho />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-8 pb-24">
         <h1 className="text-3xl leading-tight font-extrabold tracking-tight">{titulo}</h1>
         {subtitulo && <p className="mt-2 text-sm text-tinta-suave">{subtitulo}</p>}
+        {aviso && <p className="mt-3 rounded-xl bg-suave px-3.5 py-2.5 text-sm text-tinta-suave">{aviso}</p>}
         <div className="mt-6 space-y-7 leading-relaxed text-tinta-suave">{children}</div>
         <RodapeLegal />
       </main>
@@ -31,13 +33,14 @@ export function Lista({ children }: { children: ReactNode }) {
 }
 
 /** Links entre as páginas de texto, para quem chega por uma encontrar as outras. */
-export function RodapeLegal() {
+export async function RodapeLegal() {
+  const d = (await obterDicionario()).legal;
   return (
-    <nav aria-label="Páginas da Repasa" className="mt-12 flex flex-wrap gap-x-4 gap-y-2 border-t border-linha pt-6 text-sm">
-      <Link href="/" className="font-bold text-primaria hover:underline">Página inicial</Link>
-      <Link href="/privacidade" className="font-bold text-primaria hover:underline">Privacidade</Link>
-      <Link href="/termos" className="font-bold text-primaria hover:underline">Termos de uso</Link>
-      <Link href="/sugestoes" className="font-bold text-primaria hover:underline">Sugestões e contato</Link>
+    <nav aria-label={d.paginas} className="mt-12 flex flex-wrap gap-x-4 gap-y-2 border-t border-linha pt-6 text-sm">
+      <Link href="/" className="font-bold text-primaria hover:underline">{d.inicio}</Link>
+      <Link href="/privacidade" className="font-bold text-primaria hover:underline">{d.privacidade}</Link>
+      <Link href="/termos" className="font-bold text-primaria hover:underline">{d.termos}</Link>
+      <Link href="/sugestoes" className="font-bold text-primaria hover:underline">{d.sugestoes}</Link>
     </nav>
   );
 }

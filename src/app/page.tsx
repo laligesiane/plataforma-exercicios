@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FaixaLancamento } from "@/components/Lancamento";
 import Link from "next/link";
 import { Cabecalho } from "@/components/Cabecalho";
 import { IconeLogo, Mascote } from "@/components/Mascote";
@@ -105,6 +106,10 @@ export default async function Inicio() {
       <Cabecalho />
 
       <main className="flex-1">
+        <div className="mx-auto w-full max-w-5xl px-4 pt-6">
+          <FaixaLancamento />
+        </div>
+
         {/* Abertura */}
         <section className="relative mx-auto grid w-full max-w-5xl items-center gap-12 px-4 pt-10 pb-20 md:grid-cols-[1.1fr_1fr] md:pt-16">
           <div className="min-w-0">

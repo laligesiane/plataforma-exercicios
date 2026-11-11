@@ -9,6 +9,7 @@ import { caminhoInterno } from "@/lib/auth/destino";
 import { fmt } from "@/i18n/config";
 import { obterDicionario } from "@/i18n/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { erroDeCaptcha, opcaoCaptcha } from "@/lib/captcha/config";
 
 export type EstadoCodigo = (EstadoFormulario & { enviadoPara?: string }) | null;
 
@@ -19,8 +20,8 @@ export async function entrar(_estado: EstadoFormulario, formData: FormData): Pro
   if (!email || !senha) return { erro: d.entrar.erroPreencha };
 
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-  if (error) return { erro: d.entrar.erroSenha };
+  const { error } = await supabase.auth.signInWithPassword({ email, password: senha, options: opcaoCaptcha(formData) });
+  if (error) return { erro: erroDeCaptcha(error) ? d.auth.erroCaptcha : d.entrar.erroSenha };
 
   await marcarEvento("login", { method: "senha" });
   redirect(await destinoDepoisDoLogin(String(formData.get("proximo") ?? "")));
@@ -33,8 +34,9 @@ export async function enviarCodigo(_estado: EstadoCodigo, formData: FormData): P
   if (!email) return { erro: d.entrar.erroDigiteEmail };
 
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, ...opcaoCaptcha(formData) } });
   if (error) {
+    if (erroDeCaptcha(error)) return { erro: d.auth.erroCaptcha };
     if (error.code === "over_email_send_rate_limit" || error.status === 429) {
       return { erro: d.entrar.erroEspere };
     }

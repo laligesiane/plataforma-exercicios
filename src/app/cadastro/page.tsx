@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FaixaLancamento } from "@/components/Lancamento";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BotaoGoogle, Divisor } from "@/components/auth/BotaoGoogle";
@@ -50,6 +51,7 @@ export default async function PaginaCadastro({ searchParams }: { searchParams: P
             ? d.cadastro.textoAluno
             : d.cadastro.textoProfessor}
         </p>
+        <FaixaLancamento className="mb-6" />
         {supabaseConfigurado ? (
           <>
             {loginGoogleLigado && (

@@ -3,6 +3,7 @@
 import { cookies, headers } from "next/headers";
 import type { EstadoFormulario } from "@/components/ui/Mensagem";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { erroDeCaptcha, opcaoCaptcha } from "@/lib/captcha/config";
 import { avisoPalavrao } from "@/lib/palavroes/servidor";
 import { COOKIE_IDIOMA, ehIdiomaSite, fmt } from "@/i18n/config";
 import { dicionarios } from "@/i18n/dicionarios";
@@ -28,10 +29,11 @@ export async function cadastrar(_estado: EstadoFormulario, formData: FormData): 
   const { data, error } = await supabase.auth.signUp({
     email,
     password: senha,
-    options: { data: { nome, papel, idioma, aceite_termos_em: new Date().toISOString() }, emailRedirectTo: `${origem}/auth/confirmar?next=/${papel}` },
+    options: { data: { nome, papel, idioma, aceite_termos_em: new Date().toISOString() }, emailRedirectTo: `${origem}/auth/confirmar?next=/${papel}`, ...opcaoCaptcha(formData) },
   });
 
   if (error) {
+    if (erroDeCaptcha(error)) return { erro: d.auth.erroCaptcha };
     if (error.message.toLowerCase().includes("already")) return { erro: d.cadastro.erroJaExiste };
     return { erro: fmt(d.cadastro.erroCriar, { erro: error.message }) };
   }

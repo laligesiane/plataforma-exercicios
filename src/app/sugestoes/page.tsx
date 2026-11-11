@@ -1,38 +1,32 @@
 import type { Metadata } from "next";
 import { Lista, PaginaTexto, Secao } from "@/components/legal/PaginaTexto";
+import { TextoRico } from "@/components/ui/TextoRico";
+import { obterDicionario } from "@/i18n/servidor";
 import { EMAIL_CONTATO } from "@/lib/contato";
 
-export const metadata: Metadata = {
-  title: "Sugestões e contato · Repasa",
-  description: "A Repasa é nova, grátis e ilimitada enquanto está em testes. Conte o que achou: sugestões, elogios e reclamações.",
-  alternates: { canonical: "/sugestoes" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const d = (await obterDicionario()).legal;
+  return { title: `${d.sugestoesMetaTitulo} · Repasa`, description: d.sugestoesDescricao, alternates: { canonical: "/sugestoes" } };
+}
 
-const TIPOS = [
-  { assunto: "Sugestão para a Repasa", rotulo: "Mandar uma sugestão", texto: "Uma ideia, algo que faltou ou que poderia ser mais fácil." },
-  { assunto: "Elogio para a Repasa", rotulo: "Mandar um elogio", texto: "Algo que te ajudou a estudar ou a dar aula." },
-  { assunto: "Reclamação ou erro na Repasa", rotulo: "Contar um problema", texto: "Algo que não funcionou, confundiu ou incomodou." },
-];
-
-function link(assunto: string) {
-  const corpo = "Escreva aqui o que você achou:\n\n\nSe for um erro, conte em qual tela estava e o que aconteceu.";
+function link(assunto: string, corpo: string) {
   return `mailto:${EMAIL_CONTATO}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
 }
 
-export default function Sugestoes() {
+export default async function Sugestoes() {
+  const d = (await obterDicionario()).legal;
+  const [antes, depois] = d.mandeEmail.split("{email}");
   return (
-    <PaginaTexto titulo="Sua opinião vale muito" subtitulo="Sugestões, elogios e reclamações">
+    <PaginaTexto titulo={d.sugestoesTitulo} subtitulo={d.sugestoesSubtitulo}>
       <p>
-        A Repasa é nova e está em fase de testes. Por isso, agora, tudo é <strong className="text-tinta">grátis e
-        ilimitado</strong>. Nesta fase, o que mais vale para nós não é dinheiro: são as suas sugestões. Cada mensagem é
-        lida e ajuda a decidir o que melhorar primeiro.
+        <TextoRico texto={d.sugestoesIntro} classeNegrito="text-tinta" />
       </p>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        {TIPOS.map((t) => (
+        {d.tipos.map((t) => (
           <a
             key={t.assunto}
-            href={link(t.assunto)}
+            href={link(t.assunto, d.corpoEmail)}
             className="rounded-2xl border border-linha bg-fundo p-4 transition-colors hover:border-primaria"
           >
             <span className="block font-extrabold text-primaria">{t.rotulo}</span>
@@ -41,15 +35,15 @@ export default function Sugestoes() {
         ))}
       </div>
 
-      <Secao titulo="Prefere escrever direto?">
+      <Secao titulo={d.escreverDireto}>
         <p>
-          Mande um e-mail para{" "}
-          <a href={`mailto:${EMAIL_CONTATO}`} className="font-bold text-primaria hover:underline">{EMAIL_CONTATO}</a>.
-          Respondemos o mais rápido possível.
+          {antes}
+          <a href={`mailto:${EMAIL_CONTATO}`} className="font-bold text-primaria hover:underline">{EMAIL_CONTATO}</a>
+          {depois}
         </p>
         <Lista>
-          <li>Se for um erro, conte em qual tela você estava e o que tentou fazer. Um print ajuda muito.</li>
-          <li>Pedidos sobre seus dados pessoais (cópia, correção ou exclusão) também vão para esse e-mail.</li>
+          <li>{d.dicaErro}</li>
+          <li>{d.dicaDados}</li>
         </Lista>
       </Secao>
     </PaginaTexto>
