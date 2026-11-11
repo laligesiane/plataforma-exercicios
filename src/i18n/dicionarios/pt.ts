@@ -198,26 +198,120 @@ export const pt = {
       mapa: ["Imperfeito", "Hábitos", "Descrições"],
       balao: "Bora repassar?",
     },
-    recursosTitulo: "Tudo o que ajuda você a aprender",
-    recursosTexto: "A Repasa junta num lugar só o que normalmente fica espalhado entre caderno, aplicativo de notas e folha de exercício.",
-    recursos: [
-      {
-        titulo: "Suas matérias, organizadas",
-        texto: "Português, espanhol, história, o que for. Cada matéria guarda os seus resumos, mapas e atividades num lugar só.",
+    funcionalidades: {
+      titulo: "Tudo o que a Repasa faz",
+      texto: "Para quem estuda sozinho, para quem tem professor e para quem ensina. Tudo num lugar só, sem anúncios.",
+      atalhos: ["Para quem estuda", "Para quem ensina", "Para todo mundo"],
+      estudar: {
+        titulo: "Para quem estuda",
+        texto: "Com professor ou por conta própria: crie suas matérias, escreva seus resumos e revise do jeito que funciona para você.",
+        botao: "Criar conta de aluno",
+        itens: [
+          {
+            titulo: "Matérias e cursos",
+            texto: "Junte as matérias em cursos (faculdade, Ensino Médio, um idioma) e veja o progresso de cada um.",
+          },
+          {
+            titulo: "Resumos do seu jeito",
+            texto: "Títulos, negrito, marca-texto colorido, listas e notas. O sumário fica do lado, e dá para exportar em PDF.",
+          },
+          {
+            titulo: "Mapa mental com um clique",
+            texto: "A Repasa monta o mapa mental a partir do seu resumo, para você ver o assunto inteiro de cima.",
+          },
+          {
+            titulo: "Ouvir o resumo",
+            texto: "A Repasa lê o resumo em voz alta. Bom para revisar no ônibus ou descansando os olhos.",
+          },
+          {
+            titulo: "Jogos para estudar",
+            texto: "Cartões, jogo da memória, quiz, complete a frase, verdadeiro ou falso e ligar pares, feitos do seu próprio resumo.",
+          },
+          {
+            titulo: "Exercícios que explicam o erro",
+            texto: "Cada item é corrigido na hora. Errou? A explicação aparece logo abaixo e você tenta de novo.",
+          },
+          {
+            titulo: "Repasar meus erros",
+            texto: "Os itens que você errou nas atividades voltam num lugar só, para treinar até acertar.",
+          },
+          {
+            titulo: "Modo foco com o Brotinho",
+            texto: "Ligue o cronômetro e estude sem distração. Cada sessão vira uma árvore na sua coleção, com selos para conquistar.",
+          },
+          {
+            titulo: "Agenda e Para hoje",
+            texto: "Provas, tarefas e aulas num calendário, com o que fazer hoje logo no início. Cole as datas do calendário da escola e pronto.",
+          },
+          {
+            titulo: "No Google Agenda e no celular",
+            texto: "Assine a sua agenda da Repasa no Google Agenda ou no calendário do iPhone e veja tudo junto.",
+          },
+          {
+            titulo: "Fale com o professor",
+            texto: "Mandou mal num exercício? Escreva a dúvida ali mesmo. Também dá para pedir uma aula a mais.",
+          },
+          {
+            titulo: "Biblioteca e cores",
+            texto: "Explore atividades e resumos públicos no seu idioma, e escolha a cor da sua Repasa.",
+          },
+        ],
       },
-      {
-        titulo: "Resumos do seu jeito",
-        texto: "Escreva com títulos, negrito, marca-texto, listas e notas. O sumário fica do lado, e dá para exportar em PDF.",
+      ensinar: {
+        titulo: "Para quem ensina",
+        texto: "Crie turmas de qualquer matéria, monte atividades corrigidas na hora e acompanhe cada aluno, durante e depois da aula.",
+        botao: "Criar conta de professor",
+        telasTitulo: "Telas reais da Repasa, com alunos de exemplo",
+        telas: ["Acompanhamento da turma", "Aula ao vivo", "Editor de atividade", "Site do professor"],
+        itens: [
+          {
+            titulo: "Turmas de qualquer matéria",
+            texto: "Matemática, violão, Direito ou um idioma. Em turmas de idioma, os alunos ouvem a pronúncia e as atividades ganham níveis A1 a C2.",
+          },
+          {
+            titulo: "Convite por QR code",
+            texto: "Mostre o QR code ou o código da turma na aula, ou convide por e-mail. O aluno entra em segundos.",
+          },
+          {
+            titulo: "Editor de atividades",
+            texto: "Lacunas, múltipla escolha, arrastar, classificar, relacionar, produção escrita ou oral e Kahoot, com imagem, áudio e vídeo.",
+          },
+          {
+            titulo: "A explicação de cada erro",
+            texto: "Escreva uma vez o porquê dos erros mais comuns. A Repasa mostra a explicação certa para cada aluno, na hora.",
+          },
+          {
+            titulo: "Respostas e dúvidas",
+            texto: "Veja o que cada aluno respondeu, responda as dúvidas e corrija textos e áudios com comentário.",
+          },
+          {
+            titulo: "Acompanhamento da turma",
+            texto: "Quem está em dia, quem parou e o que a turma mais erra, somando todas as atividades.",
+          },
+          {
+            titulo: "Aula ao vivo",
+            texto: "Durante a aula, veja a turma respondendo item por item. Dá para mostrar no telão, sem os nomes.",
+          },
+          {
+            titulo: "Aulas, horários e resumos",
+            texto: "Registre o que foi visto e a tarefa de casa, publique resumos para a turma e receba pedidos de aula. Os horários vão para a agenda dos alunos.",
+          },
+          {
+            titulo: "Seu site de professor",
+            texto: "Uma página pública em repasa.com.br/p/seu-nome, com o que você ensina, sua experiência, atividades e contato.",
+          },
+        ],
       },
-      {
-        titulo: "Mapas mentais",
-        texto: "Gere um mapa mental a partir do seu resumo, com um clique, e veja o assunto de cima. Ótimo para a véspera da prova.",
+      todos: {
+        titulo: "Para todo mundo",
+        itens: [
+          { titulo: "Português, español e English", texto: "O site inteiro nos três idiomas. Troque quando quiser no globo do topo." },
+          { titulo: "Funciona no celular", texto: "Use pelo navegador e coloque na tela inicial. O app de iPhone e Android vem aí." },
+          { titulo: "Entrada segura", texto: "Entre com senha ou com um código no e-mail, e ligue a verificação em duas etapas." },
+          { titulo: "Feita com você", texto: "Sentiu falta de algo? Conte em Sugestões. A Repasa cresce com quem usa." },
+        ],
       },
-      {
-        titulo: "Exercícios que explicam o erro",
-        texto: "Cada resposta é corrigida na hora. Errou? A explicação aparece logo abaixo, e você tenta de novo.",
-      },
-    ],
+    },
     correcao: {
       titulo: "Errou? A Repasa explica.",
       texto:
@@ -238,26 +332,6 @@ export const pt = {
         "Passar de novo por um mesmo caminho.",
         "Examinar com calma um trabalho já feito, procurando o que corrigir.",
       ],
-    },
-    estuda: {
-      titulo: "Para quem estuda",
-      itens: [
-        "Crie suas matérias e estude por conta própria, sem precisar de professor.",
-        "Escreva resumos e monte mapas mentais para revisar.",
-        "Se um professor te convidar, as turmas e atividades dele aparecem junto.",
-        "Veja os horários das suas aulas na sua agenda.",
-      ],
-      botao: "Criar conta de aluno",
-    },
-    ensina: {
-      titulo: "Para quem ensina",
-      itens: [
-        "Crie turmas de qualquer matéria e convide seus alunos por e-mail.",
-        "Registre as aulas e compartilhe resumos com a turma.",
-        "Monte exercícios e escreva a explicação de cada erro uma vez só.",
-        "Veja o que cada aluno respondeu.",
-      ],
-      botao: "Criar conta de professor",
     },
     app: {
       selo: "Em breve: app para iPhone e Android",

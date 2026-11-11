@@ -193,27 +193,120 @@ export const es: Dicionario = {
       mapa: ["Imperfecto", "Hábitos", "Descripciones"],
       balao: "¿Repasamos?",
     },
-    recursosTitulo: "Todo lo que te ayuda a aprender",
-    recursosTexto:
-      "Repasa reúne en un solo lugar lo que normalmente está repartido entre el cuaderno, la app de notas y la hoja de ejercicios.",
-    recursos: [
-      {
-        titulo: "Tus materias, organizadas",
-        texto: "Portugués, español, historia, lo que sea. Cada materia guarda tus resúmenes, mapas y actividades en un solo lugar.",
+    funcionalidades: {
+      titulo: "Todo lo que hace Repasa",
+      texto: "Para quien estudia solo, para quien tiene profesor y para quien enseña. Todo en un solo lugar, sin anuncios.",
+      atalhos: ["Para quien estudia", "Para quien enseña", "Para todos"],
+      estudar: {
+        titulo: "Para quien estudia",
+        texto: "Con profesor o por tu cuenta: crea tus materias, escribe tus resúmenes y repasa de la forma que te funcione.",
+        botao: "Crear cuenta de alumno",
+        itens: [
+          {
+            titulo: "Materias y cursos",
+            texto: "Agrupa las materias en cursos (universidad, secundaria, un idioma) y mira el progreso de cada uno.",
+          },
+          {
+            titulo: "Resúmenes a tu manera",
+            texto: "Títulos, negrita, resaltador de colores, listas y notas. El índice queda al lado y puedes exportar a PDF.",
+          },
+          {
+            titulo: "Mapa mental con un clic",
+            texto: "Repasa arma el mapa mental a partir de tu resumen, para que veas todo el tema de un vistazo.",
+          },
+          {
+            titulo: "Escuchar el resumen",
+            texto: "Repasa lee el resumen en voz alta. Ideal para repasar en el autobús o descansando la vista.",
+          },
+          {
+            titulo: "Juegos para estudiar",
+            texto: "Tarjetas, memoria, quiz, completa la frase, verdadero o falso y unir parejas, hechos con tu propio resumen.",
+          },
+          {
+            titulo: "Ejercicios que explican el error",
+            texto: "Cada ítem se corrige al momento. ¿Te equivocaste? La explicación aparece justo debajo y lo intentas de nuevo.",
+          },
+          {
+            titulo: "Repasar mis errores",
+            texto: "Los ítems que fallaste en las actividades vuelven en un solo lugar, para practicar hasta acertar.",
+          },
+          {
+            titulo: "Modo concentración con Brotito",
+            texto: "Activa el cronómetro y estudia sin distracciones. Cada sesión se convierte en un árbol de tu colección, con insignias para ganar.",
+          },
+          {
+            titulo: "Agenda y Para hoy",
+            texto: "Exámenes, tareas y clases en un calendario, con lo que toca hoy al abrir. Pega las fechas del calendario de la escuela y listo.",
+          },
+          {
+            titulo: "En Google Calendar y en el móvil",
+            texto: "Suscríbete a tu agenda de Repasa en Google Calendar o en el calendario del iPhone y ve todo junto.",
+          },
+          {
+            titulo: "Habla con tu profesor",
+            texto: "¿Un ejercicio no salió bien? Escribe la duda ahí mismo. También puedes pedir una clase extra.",
+          },
+          {
+            titulo: "Biblioteca y colores",
+            texto: "Explora actividades y resúmenes públicos en tu idioma, y elige el color de tu Repasa.",
+          },
+        ],
       },
-      {
-        titulo: "Resúmenes a tu manera",
-        texto: "Escribe con títulos, negrita, resaltador, listas y notas. El índice queda al costado, y puedes exportar a PDF.",
+      ensinar: {
+        titulo: "Para quien enseña",
+        texto: "Crea clases de cualquier materia, arma actividades que se corrigen al momento y sigue a cada alumno, durante y después de la clase.",
+        botao: "Crear cuenta de profesor",
+        telasTitulo: "Pantallas reales de Repasa, con alumnos de ejemplo",
+        telas: ["Seguimiento de la clase", "Clase en vivo", "Editor de actividades", "Sitio del profesor"],
+        itens: [
+          {
+            titulo: "Clases de cualquier materia",
+            texto: "Matemáticas, guitarra, Derecho o un idioma. En las clases de idioma, los alumnos escuchan la pronunciación y las actividades tienen niveles A1 a C2.",
+          },
+          {
+            titulo: "Invitación con código QR",
+            texto: "Muestra el código QR o el código de la clase, o invita por correo. El alumno entra en segundos.",
+          },
+          {
+            titulo: "Editor de actividades",
+            texto: "Huecos, opción múltiple, arrastrar, clasificar, relacionar, producción escrita u oral y Kahoot, con imagen, audio y video.",
+          },
+          {
+            titulo: "La explicación de cada error",
+            texto: "Escribe una vez el porqué de los errores más comunes. Repasa muestra la explicación adecuada a cada alumno, al momento.",
+          },
+          {
+            titulo: "Respuestas y dudas",
+            texto: "Mira lo que respondió cada alumno, contesta las dudas y corrige textos y audios con un comentario.",
+          },
+          {
+            titulo: "Seguimiento de la clase",
+            texto: "Quién va al día, quién se detuvo y en qué falla más la clase, sumando todas las actividades.",
+          },
+          {
+            titulo: "Clase en vivo",
+            texto: "Durante la clase, ve a tus alumnos respondiendo ítem por ítem. Puedes proyectarlo en la pantalla, sin nombres.",
+          },
+          {
+            titulo: "Clases, horarios y resúmenes",
+            texto: "Registra lo que se vio y la tarea, publica resúmenes para la clase y recibe pedidos de clase. Los horarios van a la agenda de los alumnos.",
+          },
+          {
+            titulo: "Tu sitio de profesor",
+            texto: "Una página pública en repasa.com.br/p/tu-nombre, con lo que enseñas, tu experiencia, actividades y contacto.",
+          },
+        ],
       },
-      {
-        titulo: "Mapas mentales",
-        texto: "Genera un mapa mental a partir de tu resumen con un clic y mira el tema desde arriba. Ideal para la víspera del examen.",
+      todos: {
+        titulo: "Para todos",
+        itens: [
+          { titulo: "Português, español e English", texto: "Todo el sitio en los tres idiomas. Cámbialo cuando quieras en el globo de arriba." },
+          { titulo: "Funciona en el móvil", texto: "Úsala desde el navegador y ponla en la pantalla de inicio. La app de iPhone y Android está en camino." },
+          { titulo: "Acceso seguro", texto: "Entra con contraseña o con un código por correo, y activa la verificación en dos pasos." },
+          { titulo: "Hecha contigo", texto: "¿Te falta algo? Cuéntalo en Sugerencias. Repasa crece con quien la usa." },
+        ],
       },
-      {
-        titulo: "Ejercicios que explican el error",
-        texto: "Cada respuesta se corrige al instante. ¿Te equivocaste? La explicación aparece justo debajo y vuelves a intentarlo.",
-      },
-    ],
+    },
     correcao: {
       titulo: "¿Te equivocaste? Repasa te explica.",
       texto:
@@ -234,26 +327,6 @@ export const es: Dicionario = {
         "Pasar de nuevo por un mismo camino.",
         "Examinar con calma un trabajo ya hecho, buscando qué corregir.",
       ],
-    },
-    estuda: {
-      titulo: "Para quien estudia",
-      itens: [
-        "Crea tus materias y estudia por tu cuenta, sin necesidad de profesor.",
-        "Escribe resúmenes y arma mapas mentales para repasar.",
-        "Si un profesor te invita, sus clases y actividades aparecen junto a lo tuyo.",
-        "Mira los horarios de tus clases en tu agenda.",
-      ],
-      botao: "Crear cuenta de estudiante",
-    },
-    ensina: {
-      titulo: "Para quien enseña",
-      itens: [
-        "Crea clases de cualquier materia e invita a tus estudiantes por correo.",
-        "Registra las clases y comparte resúmenes con el grupo.",
-        "Arma ejercicios y escribe la explicación de cada error una sola vez.",
-        "Mira lo que respondió cada estudiante.",
-      ],
-      botao: "Crear cuenta de profesor",
     },
     app: {
       selo: "Muy pronto: app para iPhone y Android",

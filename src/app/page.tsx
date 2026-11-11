@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Cabecalho } from "@/components/Cabecalho";
 import { IconeLogo, Mascote } from "@/components/Mascote";
 import { AnimacoesLanding } from "@/components/landing/AnimacoesLanding";
+import { Funcionalidades } from "@/components/landing/Funcionalidades";
 import type { CSSProperties } from "react";
 import { botaoPrimario } from "@/components/ui/estilos";
 import { obterPerfil, paginaInicial } from "@/lib/perfil";
@@ -13,30 +14,6 @@ import { obterDicionario } from "@/i18n/servidor";
 
 const botaoContorno =
   "rounded-full border-2 border-linha px-6 py-2 font-bold text-tinta transition-colors hover:border-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaria";
-
-/** Ícones dos recursos, na mesma ordem dos textos em d.landing.recursos. */
-const iconesRecursos = [
-  <>
-    <path d="M2 4.5h6a4 4 0 0 1 4 4V20a3 3 0 0 0-3-3H2z" />
-    <path d="M22 4.5h-6a4 4 0 0 0-4 4V20a3 3 0 0 1 3-3h7z" />
-  </>,
-  <>
-    <path d="M12 20h9" />
-    <path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7.5 18.5 3.5 19.5l1-4z" />
-  </>,
-  <>
-    <circle cx="12" cy="12" r="3" />
-    <circle cx="4.5" cy="5" r="2" />
-    <circle cx="19.5" cy="5" r="2" />
-    <circle cx="4.5" cy="19" r="2" />
-    <circle cx="19.5" cy="19" r="2" />
-    <path d="M6 6.4 9.8 10M18 6.4 14.2 10M6 17.6l3.8-3.6M18 17.6l-3.8-3.6" />
-  </>,
-  <>
-    <circle cx="12" cy="12" r="9" />
-    <path d="m8 12.5 2.8 2.8L16.5 9.5" />
-  </>,
-];
 
 /** Exemplos em espanhol das acepções de "repasar" (iguais em todos os idiomas). */
 const exemplos = ["Repasa los verbos antes del examen.", "Repasamos la calle hasta encontrar la casa.", "Repasa tus respuestas antes de entregar."];
@@ -231,44 +208,7 @@ export default async function Inicio() {
           </div>
         </section>
 
-        {/* Recursos */}
-        <section className="border-y border-linha bg-suave">
-          <div className="mx-auto w-full max-w-5xl px-4 py-16">
-            <h2 data-surgir className="text-3xl font-extrabold tracking-tight">
-              {d.recursosTitulo}
-            </h2>
-            <p data-surgir className="mt-3 max-w-prose text-tinta-suave" style={atraso(1)}>
-              {d.recursosTexto}
-            </p>
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {d.recursos.map((r, i) => (
-                <div
-                  key={r.titulo}
-                  data-surgir
-                  style={atraso(i)}
-                  className="cartao-recurso group rounded-3xl border border-linha bg-fundo p-6"
-                >
-                  <span className="icone-recurso flex size-11 items-center justify-center rounded-[12px] bg-primaria-suave text-primaria">
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="size-6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      {iconesRecursos[i]}
-                    </svg>
-                  </span>
-                  <h3 className="mt-4 text-lg font-extrabold">{r.titulo}</h3>
-                  <p className="mt-2 text-tinta-suave">{r.texto}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <Funcionalidades d={d.funcionalidades} logado={Boolean(perfil)} />
 
         {/* Exemplo de correção */}
         <section className="mx-auto grid w-full max-w-5xl items-center gap-10 px-4 py-16 md:grid-cols-2">
@@ -358,34 +298,6 @@ export default async function Inicio() {
                   </li>
                 ))}
               </ol>
-            </div>
-          </div>
-        </section>
-
-        {/* Para quem */}
-        <section>
-          <div className="mx-auto grid w-full max-w-5xl gap-4 px-4 py-16 md:grid-cols-2">
-            <div data-surgir className="cartao-recurso rounded-3xl border border-linha p-6">
-              <h2 className="text-2xl font-extrabold tracking-tight">{d.estuda.titulo}</h2>
-              <ul className="mt-4 space-y-2 text-tinta-suave">
-                {d.estuda.itens.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <Link href="/cadastro?papel=aluno" className={`${botaoPrimario} mt-6 inline-block`}>
-                {d.estuda.botao}
-              </Link>
-            </div>
-            <div data-surgir style={atraso(1)} className="cartao-recurso rounded-3xl border border-linha p-6">
-              <h2 className="text-2xl font-extrabold tracking-tight">{d.ensina.titulo}</h2>
-              <ul className="mt-4 space-y-2 text-tinta-suave">
-                {d.ensina.itens.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <Link href="/cadastro" className={`${botaoContorno} mt-6 inline-block`}>
-                {d.ensina.botao}
-              </Link>
             </div>
           </div>
         </section>
