@@ -3,6 +3,7 @@ import { obterDicionario } from "@/i18n/servidor";
 import { notFound } from "next/navigation";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { Icone } from "@/components/jogos/Icones";
+import { Mensagem } from "@/components/ui/Mensagem";
 import { chegouAoLimite } from "@/lib/limites";
 import { exigirPapel } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -15,8 +16,14 @@ import { ProgressoCurso } from "../../materias/ProgressoCurso";
 import { SeletorCurso } from "../../materias/SeletorCurso";
 import { carregarCursos, SEM_CURSO } from "../dados";
 
-export default async function PaginaCurso({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function PaginaCurso({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ erro?: string }>;
+}) {
+  const [{ id }, { erro }] = await Promise.all([params, searchParams]);
   const perfil = await exigirPapel("aluno");
   const supabase = await criarClienteServidor();
   const d = await obterDicionario();
@@ -30,6 +37,15 @@ export default async function PaginaCurso({ params }: { params: Promise<{ id: st
   if (!ehSemCurso && !curso) notFound();
   const materias = curso ? curso.materias : semCurso;
   const podeCriar = !chegouAoLimite(totalMaterias, plano?.max_materias);
+  const perguntaExcluir = !curso
+    ? ""
+    : curso.materias.length === 0
+      ? fmt(tx.perguntaExcluirVazio, { curso: curso.nome })
+      : fmt(tx.perguntaExcluir, {
+          curso: curso.nome,
+          materias: curso.materias.length === 1 ? tx.materias1 : fmt(tx.materiasN, { n: curso.materias.length }),
+          resumos: curso.resumos === 1 ? d.aluno.resumos1 : fmt(d.aluno.resumosN, { n: curso.resumos }),
+        });
 
   return (
     <LayoutConta
@@ -41,6 +57,11 @@ export default async function PaginaCurso({ params }: { params: Promise<{ id: st
           : tx.descricaoSemCurso
       }
     >
+      {curso && erro === "excluir" && (
+        <div className="mt-4">
+          <Mensagem estado={{ erro: tx.naoExcluiuCurso }} />
+        </div>
+      )}
       {curso && <ProgressoCurso curso={curso} />}
 
       {materias.length > 0 ? (
@@ -76,14 +97,14 @@ export default async function PaginaCurso({ params }: { params: Promise<{ id: st
       )}
 
       {curso && (
-        <details className="mt-4 text-sm">
+        <details className="mt-4 text-sm" open={erro === "excluir"}>
           <summary className="cursor-pointer text-tinta-suave hover:text-tinta">{tx.editarExcluir}</summary>
           <FormularioEditarCurso curso={curso} />
           <BotaoExcluir
             acao={apagarCurso}
             campos={{ id: curso.id }}
             rotulo={tx.excluirCurso}
-            pergunta={fmt(tx.perguntaExcluir, { curso: curso.nome })}
+            pergunta={perguntaExcluir}
             discreto
             className="mt-3"
           />

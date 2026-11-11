@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
 import { BotaoExcluir } from "@/components/BotaoExcluir";
 import { botaoPrimario } from "@/components/ui/estilos";
+import { Mensagem } from "@/components/ui/Mensagem";
 import { cores, type Cor } from "@/lib/mapas";
 import { temMapa } from "@/lib/pedidos";
 import { exigirPapel } from "@/lib/perfil";
@@ -24,9 +25,9 @@ export default async function PaginaMateria({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ ver?: string }>;
+  searchParams: Promise<{ ver?: string; erro?: string }>;
 }) {
-  const [{ id }, { ver }] = await Promise.all([params, searchParams]);
+  const [{ id }, { ver, erro }] = await Promise.all([params, searchParams]);
   const soMapas = ver === "mapas";
   await exigirPapel("aluno");
   const supabase = await criarClienteServidor();
@@ -129,13 +130,22 @@ export default async function PaginaMateria({
           </p>
         )}
 
-        <BotaoExcluir
-          acao={apagarMateria}
-          campos={{ id: materia.id }}
-          rotulo={tx.excluirMateria}
-          pergunta={fmt(tx.excluirMateriaPergunta, { materia: materia.nome })}
-          className="mt-10 border-t border-linha pt-6"
-        />
+        <div id="excluir" className="mt-10 space-y-3 border-t border-linha pt-6">
+          {erro === "excluir" && <Mensagem estado={{ erro: tx.naoExcluiuMateria }} />}
+          <BotaoExcluir
+            acao={apagarMateria}
+            campos={{ id: materia.id }}
+            rotulo={tx.excluirMateria}
+            pergunta={
+              todos.length === 0
+                ? fmt(tx.excluirMateriaVaziaPergunta, { materia: materia.nome })
+                : fmt(tx.excluirMateriaPergunta, {
+                    materia: materia.nome,
+                    resumos: todos.length === 1 ? d.aluno.resumos1 : fmt(d.aluno.resumosN, { n: todos.length }),
+                  })
+            }
+          />
+        </div>
       </main>
     </>
   );
