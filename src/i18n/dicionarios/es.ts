@@ -1346,6 +1346,9 @@ export const es: Dicionario = {
     materia: "Materia",
     materiaExemplo: "Ej.: Matemáticas, Guitarra, Derecho",
     criarTurma: "Crear grupo",
+    nivel: "Nivel",
+    nivelNaoInformar: "Sin indicar",
+    salvarNivel: "Guardar",
     ehIdioma: "{idioma} es un idioma.",
     ehIdiomaTexto:
       'Si eliges "Un idioma", los alumnos escuchan las frases con la pronunciación del {idioma} y la actividad tiene los niveles A1 a C2.',

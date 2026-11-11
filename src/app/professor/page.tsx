@@ -19,7 +19,7 @@ export default async function PainelProfessor() {
     supabase.from("plano").select("nome, max_turmas, max_alunos_por_turma, max_atividades_por_turma").eq("id", perfil.plano_id).single(),
     supabase
       .from("turma")
-      .select("id, nome, materia, idioma_ensinado, idioma_instrucao, turma_aluno(count)")
+      .select("id, nome, materia, idioma_ensinado, idioma_instrucao, nivel, turma_aluno(count)")
       .order("criada_em"),
     supabase.from("pedido_aula").select("turma_id").eq("status", "pendente"),
     supabase.from("atividade").select("id", { count: "exact", head: true }).eq("professor_id", perfil.id),

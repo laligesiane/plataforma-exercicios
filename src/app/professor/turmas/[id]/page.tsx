@@ -5,7 +5,7 @@ import { Icone } from "@/components/jogos/Icones";
 import { notFound } from "next/navigation";
 import { Cabecalho } from "@/components/Cabecalho";
 import { Abas } from "@/components/ui/Abas";
-import { etiquetasDaAtividade } from "@/lib/atividades/modelo";
+import { etiquetasDaAtividade, niveis } from "@/lib/atividades/modelo";
 import { descreverTurma } from "@/lib/turmas";
 import { chegouAoLimite, limite } from "@/lib/limites";
 import { exigirPapel } from "@/lib/perfil";
@@ -19,8 +19,9 @@ import { camposAula, formatarData, hojeNoFuso, tituloAula, ultimaAula, type Aula
 import { removerHorario } from "../../actions";
 import { apagarAula } from "./actions-aulas";
 import { FormularioAula } from "./FormularioAula";
-import { botaoIcone, caixaMarcar } from "@/components/ui/estilos";
+import { botaoIcone, botaoSecundario, caixaMarcar, campo } from "@/components/ui/estilos";
 import { alternarTrilha, moverNaTrilha } from "./actions-trilha";
+import { salvarNivelTurma } from "./actions-nivel";
 import { CodigoTurma } from "./CodigoTurma";
 import { FormularioConvite } from "./FormularioConvite";
 import { FormularioHorario } from "./FormularioHorario";
@@ -56,7 +57,7 @@ export default async function PaginaTurma({ params, searchParams }: { params: Pr
   ] = await Promise.all([
     supabase
       .from("turma")
-      .select("id, nome, codigo, trilha, materia, idioma_ensinado, idioma_instrucao, turma_aluno(perfil(id, nome, email))")
+      .select("id, nome, codigo, trilha, materia, idioma_ensinado, idioma_instrucao, nivel, turma_aluno(perfil(id, nome, email))")
       .eq("id", id)
       .maybeSingle(),
     supabase.from("plano").select("max_alunos_por_turma").eq("id", perfil.plano_id).single(),
@@ -111,6 +112,25 @@ export default async function PaginaTurma({ params, searchParams }: { params: Pr
         <p className="mt-2 text-tinta-suave">
           {descreverTurma(turma, d.linguas, idioma)}
         </p>
+        {turma.idioma_ensinado && (
+          <form action={salvarNivelTurma} className="mt-3 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="turma_id" value={turma.id} />
+            <label htmlFor="nivel-turma" className="text-sm font-bold">
+              {t.nivel}
+            </label>
+            <select id="nivel-turma" name="nivel" defaultValue={turma.nivel ?? ""} className={`${campo} w-auto py-1.5`}>
+              <option value="">{t.nivelNaoInformar}</option>
+              {niveis.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className={`${botaoSecundario} px-4 py-1.5 text-sm`}>
+              {t.salvarNivel}
+            </button>
+          </form>
+        )}
 
         {/* Acompanhamento e aula ao vivo lado a lado: são atalhos, não precisam de duas faixas inteiras. */}
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
