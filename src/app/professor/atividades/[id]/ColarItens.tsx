@@ -4,7 +4,7 @@ import { fmt } from "@/i18n/config";
 import { useDicionario } from "@/i18n/cliente";
 import { useState } from "react";
 import { botaoSecundario, botaoTexto, campo } from "@/components/ui/estilos";
-import { ajudaColar, itensColados } from "@/lib/atividades/colar";
+import { ajudaColar, itemEmBranco, itensColados } from "@/lib/atividades/colar";
 import type { Exercicio } from "@/lib/atividades/modelo";
 import { useExemplos } from "./exemplos";
 
@@ -23,8 +23,14 @@ export function ColarItens({ exercicio, onChange }: { exercicio: Exercicio; onCh
 
   function adicionar() {
     if (!previa || previa.itens.length === 0) return;
-    const novo = { ...exercicio, itens: [...exercicio.itens, ...previa.itens] } as Exercicio;
-    if (novo.tipo === "classificar") novo.colunas = [...novo.colunas, ...previa.colunasNovas];
+    // Os itens em branco que o editor cria junto com o exercício saem, para os colados não ficarem depois deles.
+    const mantidos = exercicio.itens.filter((item) => !itemEmBranco(item));
+    const novo = { ...exercicio, itens: [...mantidos, ...previa.itens] } as Exercicio;
+    if (novo.tipo === "classificar") {
+      const usadas = new Set(novo.itens.map((item) => ("colunaId" in item ? item.colunaId : "")));
+      const colunas = [...novo.colunas, ...previa.colunasNovas];
+      novo.colunas = colunas.filter((c) => c.nome.trim() || usadas.has(c.id));
+    }
     onChange(novo);
     const n = previa.itens.length;
     setAviso(n === 1 ? t.colarAdicionados1 : fmt(t.colarAdicionadosN, { n }));

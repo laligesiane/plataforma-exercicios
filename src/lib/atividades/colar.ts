@@ -115,3 +115,17 @@ export function itensColados(tipo: TipoExercicio, texto: string, colunas: Coluna
     }
   }
 }
+
+const CHAVES_DE_ESTRUTURA = new Set(["id", "tipo", "colunaId", "modo"]);
+
+/** Item ainda do jeito que o editor criou (nenhum texto escrito). Ao colar, esses saem para os colados não ficarem depois de itens em branco. */
+export function itemEmBranco(item: unknown): boolean {
+  const vazio = (valor: unknown, chave = ""): boolean => {
+    if (CHAVES_DE_ESTRUTURA.has(chave)) return true;
+    if (typeof valor === "string") return valor.trim() === "";
+    if (Array.isArray(valor)) return valor.every((v) => vazio(v));
+    if (valor && typeof valor === "object") return Object.entries(valor).every(([k, v]) => vazio(v, k));
+    return true;
+  };
+  return vazio(item);
+}

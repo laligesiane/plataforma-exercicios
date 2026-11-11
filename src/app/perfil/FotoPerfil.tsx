@@ -5,6 +5,7 @@ import { Avatar } from "@/components/Avatar";
 import { botaoSecundario, botaoTexto } from "@/components/ui/estilos";
 import { BUCKET_FOTO, urlDaFoto } from "@/lib/foto";
 import { criarClienteNavegador } from "@/lib/supabase/navegador";
+import { useDicionario } from "@/i18n/cliente";
 import { removerFoto, salvarFoto } from "./actions-foto";
 
 const LADO = 400;
@@ -35,32 +36,33 @@ export function FotoPerfil({ nome, foto }: { nome: string | null; foto: string |
   const [aviso, setAviso] = useState<{ erro?: string; ok?: string }>({});
   const [enviando, iniciar] = useTransition();
   const entrada = useRef<HTMLInputElement>(null);
+  const t = useDicionario().perfilPagina;
 
   function escolher(arquivo: File | undefined) {
     if (!arquivo) return;
     setAviso({});
-    if (arquivo.type && !ACEITOS.includes(arquivo.type)) return setAviso({ erro: "Use uma foto JPG, PNG ou WebP." });
-    if (arquivo.size > 20 * 1024 * 1024) return setAviso({ erro: "A foto passa de 20 MB. Escolha uma menor." });
+    if (arquivo.type && !ACEITOS.includes(arquivo.type)) return setAviso({ erro: t.fotoFormato });
+    if (arquivo.size > 20 * 1024 * 1024) return setAviso({ erro: t.fotoGrande });
 
     iniciar(async () => {
       let foto: Blob;
       try {
         foto = await prepararFoto(arquivo);
       } catch {
-        return setAviso({ erro: "Não conseguimos abrir essa imagem. Tente uma foto JPG ou PNG." });
+        return setAviso({ erro: t.fotoAbrir });
       }
       const supabase = criarClienteNavegador();
       const { data } = await supabase.auth.getUser();
-      if (!data.user) return setAviso({ erro: "Sua sessão expirou. Entre de novo para trocar a foto." });
+      if (!data.user) return setAviso({ erro: t.fotoSessao });
 
       const caminho = `${data.user.id}/${crypto.randomUUID()}.${foto.type === "image/webp" ? "webp" : "jpg"}`;
       const { error } = await supabase.storage.from(BUCKET_FOTO).upload(caminho, foto, { contentType: foto.type, cacheControl: "31536000", upsert: false });
-      if (error) return setAviso({ erro: "Não deu para enviar a foto. Confira sua conexão e tente de novo." });
+      if (error) return setAviso({ erro: t.fotoEnviar });
 
       const r = await salvarFoto(caminho);
       if (r.erro) return setAviso({ erro: r.erro });
       setAtual(caminho);
-      setAviso({ ok: "Foto salva." });
+      setAviso({ ok: t.fotoSalva });
     });
   }
 
@@ -70,7 +72,7 @@ export function FotoPerfil({ nome, foto }: { nome: string | null; foto: string |
       const r = await removerFoto();
       if (r.erro) return setAviso({ erro: r.erro });
       setAtual(null);
-      setAviso({ ok: "Foto removida." });
+      setAviso({ ok: t.fotoRemovida });
     });
   }
 
@@ -84,15 +86,15 @@ export function FotoPerfil({ nome, foto }: { nome: string | null; foto: string |
               <path d="M4 8a2 2 0 0 1 2-2h1.5l1.5-2h6l1.5 2H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
               <circle cx="12" cy="13" r="3.5" />
             </svg>
-            {enviando ? "Salvando..." : atual ? "Trocar foto" : "Colocar foto"}
+            {enviando ? t.salvando : atual ? t.trocarFoto : t.colocarFoto}
           </button>
           {atual && !enviando && (
             <button type="button" onClick={remover} className={botaoTexto}>
-              Remover
+              {t.remover}
             </button>
           )}
         </div>
-        <p className="text-xs text-tinta-suave">Aparece no menu e, se você é professor, na sua página pública.</p>
+        <p className="text-xs text-tinta-suave">{t.fotoOnde}</p>
         {aviso.erro && <p role="alert" className="text-sm text-erro">{aviso.erro}</p>}
         {aviso.ok && <p role="status" className="text-sm text-certo">{aviso.ok}</p>}
       </div>

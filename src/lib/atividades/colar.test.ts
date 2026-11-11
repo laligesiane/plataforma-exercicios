@@ -36,3 +36,19 @@ describe("colar vários itens", () => {
     expect(itens.map((i) => i.colunaId)).toEqual(["c1", colunasNovas[0].id, "c1"]);
   });
 });
+
+import { itemEmBranco } from "./colar";
+import { novoExercicio } from "./modelo";
+
+describe("itens em branco antes de colar", () => {
+  it("itens novos do editor contam como em branco", () => {
+    for (const tipo of ["lacuna", "multipla_escolha", "arrastar", "classificar", "relacionar", "producao"] as const) {
+      expect(novoExercicio(tipo).itens.every(itemEmBranco)).toBe(true);
+    }
+  });
+  it("item com qualquer texto não é em branco", () => {
+    const [item] = itensColados("relacionar", "Brasil ; Brasília").itens;
+    expect(itemEmBranco(item)).toBe(false);
+    expect(itemEmBranco({ id: "x", tipo: "lacuna", enunciado: "", aceitas: ["iba"] })).toBe(false);
+  });
+});

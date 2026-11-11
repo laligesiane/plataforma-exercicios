@@ -63,7 +63,7 @@ export async function salvarResumo(_estado: EstadoFormulario, formData: FormData
   revalidatePath("/aluno");
   revalidatePath("/biblioteca/resumos");
   if (id) revalidatePath(`/resumos/${id}`);
-  redirect(`/professor/turmas/${turmaId}?resumo=salvo`);
+  redirect(`/professor/turmas/${turmaId}?aba=resumos`);
 }
 
 export async function apagarResumo(formData: FormData) {

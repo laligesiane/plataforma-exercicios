@@ -12,10 +12,10 @@ import { etiquetasDaAtividade, niveis } from "@/lib/atividades/modelo";
 import { obterPerfil } from "@/lib/perfil";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
-export const metadata: Metadata = {
-  title: "Biblioteca de atividades · Repasa",
-  description: "Atividades públicas feitas por professores na Repasa, com correção na hora e a explicação de cada erro. Grátis e sem anúncios.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = (await obterDicionario()).biblioteca;
+  return { title: `${t.tituloAtividades} · Repasa`, description: t.descricaoAtividades };
+}
 
 export default async function Biblioteca({ searchParams }: { searchParams: Promise<ParametrosBiblioteca> }) {
   const { busca, materia, nivel, tema } = lerFiltros(await searchParams);
@@ -57,30 +57,31 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
   const filtrosAtuais = { busca, materia: valorMateria, nivel: nivel?.valor ?? "", tema };
 
   const ehProfessor = perfil?.papel === "professor";
+  const t = d.biblioteca;
 
   return (
     <>
       <Cabecalho />
       <main className="mx-auto w-full max-w-7xl px-4 pt-8 pb-16 sm:px-6 lg:px-8">
         <AbasBiblioteca atual="atividades" />
-        <h1 className="text-3xl font-extrabold tracking-tight">Biblioteca de atividades</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{t.tituloAtividades}</h1>
         <p className="mt-2 text-tinta-suave">
-          Atividades que professores deixaram públicas. Qualquer pessoa pode fazer, com a correção na hora e a explicação de cada erro.
-          {ehProfessor && " Professores podem copiar para adaptar e usar com a turma."}
+          {t.introAtividades}
+          {ehProfessor && t.introProfessor}
         </p>
 
         <form className="mt-6 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
           <input
             name="q"
             defaultValue={busca}
-            placeholder="Buscar por título, matéria ou tema"
-            aria-label="Buscar por título, matéria ou tema"
+            placeholder={t.buscarAtividades}
+            aria-label={t.buscarAtividades}
             className={campo}
           />
-          <select name="materia" defaultValue={valorMateria} aria-label="Matéria" className={`${campo} sm:w-auto`}>
-            <option value="">Todas as matérias</option>
+          <select name="materia" defaultValue={valorMateria} aria-label={t.materia} className={`${campo} sm:w-auto`}>
+            <option value="">{t.todasMaterias}</option>
             {opcoes.materias.length > 0 && (
-              <optgroup label="Matérias">
+              <optgroup label={t.materias}>
                 {opcoes.materias.map((m) => (
                   <option key={m} value={m}>
                     {m}
@@ -89,7 +90,7 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
               </optgroup>
             )}
             {opcoes.idiomas.length > 0 && (
-              <optgroup label="Idiomas">
+              <optgroup label={t.idiomas}>
                 {opcoes.idiomas.map((i) => (
                   <option key={i.valor} value={i.valor}>
                     {i.nome}
@@ -98,16 +99,16 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
               </optgroup>
             )}
           </select>
-          <select name="nivel" defaultValue={nivel?.valor ?? ""} aria-label="Etapa ou nível" className={`${campo} sm:w-auto`}>
-            <option value="">Todas as etapas</option>
-            <optgroup label="Etapa de ensino">
+          <select name="nivel" defaultValue={nivel?.valor ?? ""} aria-label={t.etapaOuNivel} className={`${campo} sm:w-auto`}>
+            <option value="">{t.todasEtapas}</option>
+            <optgroup label={t.etapaEnsino}>
               {opcoesDeEtapa.map((e) => (
                 <option key={e.valor} value={e.valor}>
-                  {e.nome}
+                  {d.rotulos.etapas[e.valor as keyof typeof d.rotulos.etapas] ?? e.nome}
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Nível de idioma">
+            <optgroup label={t.nivelIdioma}>
               {niveis.map((n) => (
                 <option key={n} value={n}>
                   {n}
@@ -117,16 +118,16 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
           </select>
           {tema && <input type="hidden" name="tema" value={tema} />}
           <button type="submit" className={botaoSecundario}>
-            Filtrar
+            {t.filtrar}
           </button>
         </form>
 
         {tema && (
           <div className="mt-3 flex items-center gap-2 text-sm">
-            <span className="text-tinta-suave">Tema:</span>
+            <span className="text-tinta-suave">{t.tema}</span>
             <Link
               href={linkBiblioteca({ ...filtrosAtuais, tema: "" })}
-              aria-label={`Tirar o filtro do tema ${tema}`}
+              aria-label={fmt(t.tirarTema, { tema })}
               className="inline-flex items-center gap-1.5 rounded-full bg-primaria-suave px-3 py-1 font-bold text-primaria hover:underline"
             >
               {tema}
@@ -150,14 +151,14 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
                     {total === 1 ? d.editorAtividade.exercicio1 : fmt(d.editorAtividade.exerciciosN, { n: total })}
                   </p>
                   {(a.temas ?? []).length > 0 && (
-                    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Temas">
-                      {a.temas.map((t: string) => (
-                        <li key={t}>
+                    <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t.temas}>
+                      {a.temas.map((tm: string) => (
+                        <li key={tm}>
                           <Link
-                            href={linkBiblioteca({ ...filtrosAtuais, tema: t })}
+                            href={linkBiblioteca({ ...filtrosAtuais, tema: tm })}
                             className="inline-block rounded-full bg-suave px-2.5 py-0.5 text-xs font-bold text-tinta-suave hover:text-primaria"
                           >
-                            {t}
+                            {tm}
                           </Link>
                         </li>
                       ))}
@@ -165,17 +166,17 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                     <Link href={`/atividades/${a.id}`} className="font-bold text-primaria hover:underline">
-                      Fazer a atividade
+                      {t.fazer}
                     </Link>
                     {ehProfessor && !minha && (
                       <form action={duplicarAtividade}>
                         <input type="hidden" name="id" value={a.id} />
                         <button type="submit" className="font-bold text-primaria hover:underline">
-                          Copiar para minhas atividades
+                          {t.copiar}
                         </button>
                       </form>
                     )}
-                    {minha && <span className="text-tinta-suave">Sua atividade</span>}
+                    {minha && <span className="text-tinta-suave">{t.suaAtividade}</span>}
                   </div>
                 </li>
               );
@@ -183,9 +184,9 @@ export default async function Biblioteca({ searchParams }: { searchParams: Promi
           </ul>
         ) : (
           <div className="mt-8 rounded-2xl border-2 border-dashed border-linha p-8 text-center">
-            <p className="font-bold">Nenhuma atividade encontrada.</p>
+            <p className="font-bold">{t.nenhumaAtividade}</p>
             <p className="mt-1 text-sm text-tinta-suave">
-              {busca || materia || nivel || tema ? "Tente outros filtros." : "Quando os professores marcarem atividades como públicas, elas aparecem aqui."}
+              {busca || materia || nivel || tema ? t.outrosFiltros : t.vaziaAtividades}
             </p>
             <p className="mt-2 text-sm text-tinta-suave">{fmt(d.biblioteca.soIdioma, { idioma: NOME_NATIVO[idioma] })}</p>
           </div>
