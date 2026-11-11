@@ -6,7 +6,9 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sair } from "@/app/entrar/actions";
 import { Avatar } from "@/components/Avatar";
 import { useDicionario } from "@/i18n/cliente";
-import { abaAtiva, abasAluno, abasProfessor, icones, maisAluno, type Item } from "@/components/navegacao";
+import { abaAtiva, abasAluno, abasProfessor, ContadorAviso, icones, maisAluno, type Item } from "@/components/navegacao";
+import type { Avisos } from "@/lib/avisos/contar";
+import { fmt } from "@/i18n/config";
 
 /** Fecha um menu suspenso ao clicar fora, apertar Esc ou trocar de página. */
 function useSuspenso() {
@@ -71,7 +73,7 @@ function ItemMenu({ item, caminho }: { item: Item; caminho: string }) {
  * Abas do topo no computador e no tablet, no centro do cabeçalho: as principais com ícone
  * (o texto aparece a partir de 768px) e "Mais" com o resto das páginas do aluno.
  */
-export function MenuPrincipal({ papel, comPraticas = false }: { papel: "aluno" | "professor"; comPraticas?: boolean }) {
+export function MenuPrincipal({ papel, comPraticas = false, avisos = {} }: { papel: "aluno" | "professor"; comPraticas?: boolean; avisos?: Avisos }) {
   const caminho = usePathname();
   const d = useDicionario();
   const abas = papel === "aluno" ? abasAluno : abasProfessor;
@@ -87,6 +89,8 @@ export function MenuPrincipal({ papel, comPraticas = false }: { papel: "aluno" |
               <Link href={a.href} aria-current={ativa ? "page" : undefined} title={d.menu[a.chave]} className={estiloAba(ativa)}>
                 {a.icone}
                 <span className="sr-only md:not-sr-only">{d.menu[a.chave]}</span>
+                {/* No topo o número vem depois do nome (no canto do ícone ele cobriria o texto). */}
+                <ContadorAviso n={avisos[a.chave as keyof Avisos]} rotulo={fmt(d.menu.avisoN, { n: avisos[a.chave as keyof Avisos] ?? 0 })} />
               </Link>
             </li>
             );

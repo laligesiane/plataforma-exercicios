@@ -9,10 +9,22 @@ import { InstalarApp } from "@/components/InstalarApp";
 import { Avatar } from "@/components/Avatar";
 import { PainelIdioma } from "@/components/EscolherIdioma";
 import { useDicionario } from "@/i18n/cliente";
-import { abaAtiva, abasAluno, abasProfessor, icones, maisAluno, semBarra, type Item } from "@/components/navegacao";
+import { abaAtiva, abasAluno, abasProfessor, IconeComAviso, icones, maisAluno, semBarra, type Item } from "@/components/navegacao";
+import type { Avisos } from "@/lib/avisos/contar";
+import { fmt } from "@/i18n/config";
 
 /** Barra de abas presa embaixo, só no celular. "Mais" abre uma folha com o resto do menu, a leitura e o Sair. */
-export function BarraInferior({ papel, comPraticas = false, foto = null }: { papel: "aluno" | "professor"; comPraticas?: boolean; foto?: string | null }) {
+export function BarraInferior({
+  papel,
+  comPraticas = false,
+  foto = null,
+  avisos = {},
+}: {
+  papel: "aluno" | "professor";
+  comPraticas?: boolean;
+  foto?: string | null;
+  avisos?: Avisos;
+}) {
   const caminho = usePathname();
   const d = useDicionario();
   const [aberto, setAberto] = useState(false);
@@ -95,7 +107,11 @@ export function BarraInferior({ papel, comPraticas = false, foto = null }: { pap
             return (
               <li key={a.href} className="flex flex-1">
                 <Link href={a.href} aria-current={ativa ? "page" : undefined} className={estiloAba(ativa)}>
-                  {a.icone}
+                  <IconeComAviso
+                    icone={a.icone}
+                    n={avisos[a.chave as keyof Avisos]}
+                    rotulo={fmt(d.menu.avisoN, { n: avisos[a.chave as keyof Avisos] ?? 0 })}
+                  />
                   <span className="truncate">{d.menu[a.chave]}</span>
                 </Link>
               </li>

@@ -154,3 +154,31 @@ export function abaAtiva(caminho: string, href: string) {
   if (href === "/professor") return caminho === href || caminho.startsWith("/professor/turmas");
   return caminho.startsWith(href) || (dentroDe[href] ?? []).some((p) => caminho.startsWith(p));
 }
+
+/** Ícone do menu com o número de pendências (ex.: atividades novas) num círculo no canto. */
+export function IconeComAviso({ icone, n, rotulo }: { icone: ReactNode; n?: number; rotulo: string }) {
+  if (!n) return <>{icone}</>;
+  return (
+    <span className="relative inline-flex">
+      {icone}
+      <span
+        aria-hidden
+        className="absolute -top-1.5 -right-2.5 min-w-[1.15rem] rounded-full bg-primaria px-1 text-center text-[10px] leading-[1.15rem] font-extrabold text-white ring-2 ring-fundo tabular-nums"
+      >
+        {n > 9 ? "9+" : n}
+      </span>
+      <span className="sr-only">{rotulo}</span>
+    </span>
+  );
+}
+
+/** O mesmo número, como etiqueta ao lado do nome (menu do topo). */
+export function ContadorAviso({ n, rotulo }: { n?: number; rotulo: string }) {
+  if (!n) return null;
+  return (
+    <span className="rounded-full bg-primaria px-1.5 text-[10px] leading-4 font-extrabold text-white tabular-nums">
+      <span aria-hidden>{n > 9 ? "9+" : n}</span>
+      <span className="sr-only">{rotulo}</span>
+    </span>
+  );
+}

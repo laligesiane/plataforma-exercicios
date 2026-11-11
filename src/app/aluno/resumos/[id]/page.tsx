@@ -74,6 +74,19 @@ export default async function ResumoDoAluno({ params }: { params: Promise<{ id: 
           <VerResumo resumo={data as unknown as Resumo} subtitulo={subtitulo} idiomaDoCurso={idiomaDoCurso} />
         </div>
 
+        {/* Fim da leitura: um convite para praticar o que acabou de ler. */}
+        {temTexto && (
+          <section className="esconder-no-foco mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-primaria p-5 sm:p-6">
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold">{tx.agoraPratique}</h2>
+              <p className="mt-1 text-sm text-tinta-suave">{tx.agoraPratiqueTexto}</p>
+            </div>
+            <Link href={`/aluno/resumos/${data.id}/jogar`} className={`${botaoPrimario} shrink-0`}>
+              {tx.cartoesEJogos}
+            </Link>
+          </section>
+        )}
+
         {temTexto && iaConfigurada() && (
           <section className="esconder-no-foco mt-10 rounded-2xl bg-primaria-suave p-5 sm:p-6">
             <h2 className="text-lg font-bold">{tx.treinar}</h2>

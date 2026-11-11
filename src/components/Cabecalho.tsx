@@ -9,6 +9,7 @@ import { BarraInferior } from "@/components/BarraInferior";
 import { MenuConta, MenuPrincipal } from "@/components/MenuTopo";
 import { SincronizarTema } from "@/components/Tema";
 import { urlDaFoto } from "@/lib/foto";
+import { avisosDoMenu } from "@/lib/avisos";
 import { EscolherIdioma, SincronizarIdioma } from "@/components/EscolherIdioma";
 import { ehIdiomaSite } from "@/i18n/config";
 import { obterDicionario, obterIdioma } from "@/i18n/servidor";
@@ -19,6 +20,8 @@ export async function Cabecalho({ semMenu = false }: { semMenu?: boolean } = {})
   const [d, idioma] = await Promise.all([obterDicionario(), obterIdioma()]);
   const idiomaConta = ehIdiomaSite(perfil?.idioma) ? perfil.idioma : null;
   // Logado, o logo leva ao painel; sem login, à página inicial do site.
+  // Números no menu (atividades novas, produções para corrigir, pedidos de aula).
+  const avisos = perfil?.papel_escolhido ? await avisosDoMenu(perfil) : {};
   const inicio = perfil ? (perfil.papel_escolhido ? paginaInicial(perfil.papel) : "/bem-vindo") : "/";
 
   return (
@@ -42,7 +45,7 @@ export async function Cabecalho({ semMenu = false }: { semMenu?: boolean } = {})
         </div>
         {!semMenu && perfil && perfil.papel_escolhido && (
           <div className="hidden justify-center sm:flex">
-            <MenuPrincipal papel={perfil.papel} comPraticas={iaConfigurada()} />
+            <MenuPrincipal papel={perfil.papel} comPraticas={iaConfigurada()} avisos={avisos} />
           </div>
         )}
         {!semMenu && (
@@ -82,7 +85,7 @@ export async function Cabecalho({ semMenu = false }: { semMenu?: boolean } = {})
           <NavConta comPraticas={iaConfigurada()} className="" />
         </div>
       )}
-      {perfil && perfil.papel_escolhido && <BarraInferior papel={perfil.papel} comPraticas={iaConfigurada()} foto={urlDaFoto(perfil.foto)} />}
+      {perfil && perfil.papel_escolhido && <BarraInferior papel={perfil.papel} comPraticas={iaConfigurada()} foto={urlDaFoto(perfil.foto)} avisos={avisos} />}
     </header>
   );
 }

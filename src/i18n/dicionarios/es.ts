@@ -14,6 +14,7 @@ export const es: Dicionario = {
     erro: "No se pudo guardar el idioma en tu cuenta. Inténtalo de nuevo.",
   },
   menu: {
+    avisoN: "{n} pendientes",
     principal: "Menú principal",
     inicio: "Inicio",
     visaoGeral: "Resumen general",
@@ -718,6 +719,9 @@ export const es: Dicionario = {
     excluirResumo: "Eliminar resumen",
     excluirResumoPergunta: "¿Eliminar este resumen y su mapa mental? No se puede deshacer.",
     dasTurmas: "Resúmenes de los grupos",
+    agoraPratique: "Ahora practica",
+    agoraPratiqueTexto: "Tarjetas, memoria, quiz y más, hechos con este resumen. Hasta 10 por ronda.",
+    cartoesEJogos: "Tarjetas y juegos",
     treinar: "Practicar con este resumen",
     treinarTexto:
       "Genera ejercicios de completar, opción múltiple, arrastrar, clasificar o relacionar a partir de lo que está escrito aquí.",
@@ -1351,6 +1355,8 @@ export const es: Dicionario = {
     duplicar: "Duplicar",
     duplicarTitulo: "Crea una copia en borrador para usar en otro grupo",
     respostas: "Respuestas de los alumnos",
+    corrigir1: "1 por corregir",
+    corrigirN: "{n} por corregir",
     duvida1: "1 duda sin respuesta",
     duvidasN: "{n} dudas sin respuesta",
     nenhuma: "Todavía no hay actividades.",
