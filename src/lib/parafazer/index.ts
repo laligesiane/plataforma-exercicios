@@ -10,8 +10,12 @@ export type Pendencia = {
   detalhe: string;
   /** "AAAA-MM-DD" ou null quando não tem prazo. */
   data: string | null;
+  /** "prazo": entregar até a data (atividade, tarefa). "dia": acontece na data (prova, aula). */
+  tipoData: TipoData;
   href: string;
 };
+
+export type TipoData = "prazo" | "dia";
 
 export type AtividadeAluno = { id: string; titulo: string; prazo: string | null; turma: string };
 export type CompromissoAluno = { id: string; titulo: string; data: string; feito: boolean; tipo: string; materia: string };
@@ -27,6 +31,7 @@ export function montarParaFazer(atividades: AtividadeAluno[], enviadas: Set<stri
         titulo: a.titulo,
         detalhe: a.turma,
         data: a.prazo,
+        tipoData: "prazo" as const,
         href: `/atividades/${a.id}`,
       })),
     ...compromissos
@@ -37,6 +42,7 @@ export function montarParaFazer(atividades: AtividadeAluno[], enviadas: Set<stri
         titulo: c.titulo,
         detalhe: c.materia || t.minhaAgenda,
         data: c.data,
+        tipoData: (c.tipo === "tarefa" ? "prazo" : "dia") as TipoData,
         href: "/aluno/agenda",
       })),
   ];
@@ -48,8 +54,13 @@ export function montarParaFazer(atividades: AtividadeAluno[], enviadas: Set<stri
   });
 }
 
-/** "Atrasada", "Hoje", "Amanhã" ou "Até 12/11", conforme a data e hoje. */
-export function rotuloPrazo(data: string | null, hoje: string, t: TextosDatas = datasPt): { texto: string; atrasado: boolean } | null {
+/** "Atrasada", "Hoje", "Amanhã" ou "Até 12/11" ("Dia 12/11" para prova e aula), conforme a data e hoje. */
+export function rotuloPrazo(
+  data: string | null,
+  hoje: string,
+  t: TextosDatas = datasPt,
+  tipoData: TipoData = "prazo",
+): { texto: string; atrasado: boolean } | null {
   if (!data) return null;
   if (data < hoje) return { texto: t.atrasada, atrasado: true };
   if (data === hoje) return { texto: t.hoje, atrasado: false };
@@ -57,5 +68,5 @@ export function rotuloPrazo(data: string | null, hoje: string, t: TextosDatas = 
   const amanha = new Date(Date.UTC(a, m - 1, d + 1)).toISOString().slice(0, 10);
   if (data === amanha) return { texto: t.amanha, atrasado: false };
   const [, mm, dd] = data.split("-");
-  return { texto: fmt(t.ateData, { data: `${dd}/${mm}` }), atrasado: false };
+  return { texto: fmt(tipoData === "dia" ? t.diaData : t.ateData, { data: `${dd}/${mm}` }), atrasado: false };
 }

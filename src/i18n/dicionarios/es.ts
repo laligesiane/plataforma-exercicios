@@ -403,6 +403,7 @@ export const es: Dicionario = {
     amanha: "Mañana",
     atrasada: "Atrasada",
     ateData: "Hasta el {data}",
+    diaData: "El {data}",
     atrasadoData: "Atrasado · {data}",
     aulaDe: "Clase del {data}",
     aulaDaTurma: "Clase del grupo",

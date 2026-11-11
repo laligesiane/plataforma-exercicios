@@ -402,6 +402,7 @@ export const en: Dicionario = {
     amanha: "Tomorrow",
     atrasada: "Late",
     ateData: "Due {data}",
+    diaData: "On {data}",
     atrasadoData: "Late · {data}",
     aulaDe: "Class on {data}",
     aulaDaTurma: "Class",

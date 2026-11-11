@@ -13,12 +13,27 @@ function useSecaoAtual(secoes: Secao[]) {
     if (!alvos.length) return;
     const aoRolar = () => {
       let ultimo = alvos[0].id;
-      for (const el of alvos) if (el.getBoundingClientRect().top <= 120) ultimo = el.id;
+      for (const el of alvos) {
+        const r = el.getBoundingClientRect();
+        // Título ainda escondido (a página chega aos pedaços) mede 0: não conta como "já passou".
+        if (r.height > 0 && r.top <= 120) ultimo = el.id;
+      }
       setAtual(ultimo);
     };
     aoRolar();
+    // Mede de novo quando a página termina de montar e quando a tela muda de tamanho.
+    const quadro = requestAnimationFrame(aoRolar);
+    const espera = window.setTimeout(aoRolar, 400);
     window.addEventListener("scroll", aoRolar, { passive: true });
-    return () => window.removeEventListener("scroll", aoRolar);
+    window.addEventListener("resize", aoRolar);
+    window.addEventListener("load", aoRolar);
+    return () => {
+      cancelAnimationFrame(quadro);
+      window.clearTimeout(espera);
+      window.removeEventListener("scroll", aoRolar);
+      window.removeEventListener("resize", aoRolar);
+      window.removeEventListener("load", aoRolar);
+    };
   }, [secoes]);
 
   return atual;
