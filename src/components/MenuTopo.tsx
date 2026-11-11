@@ -74,7 +74,7 @@ function ItemMenu({ item, caminho }: { item: Item; caminho: string }) {
 export function MenuPrincipal({ papel, comPraticas = false }: { papel: "aluno" | "professor"; comPraticas?: boolean }) {
   const caminho = usePathname();
   const d = useDicionario();
-  const abas = papel === "aluno" ? abasAluno : abasProfessor.filter((a) => a.href !== "/perfil");
+  const abas = papel === "aluno" ? abasAluno : abasProfessor;
   const mais = papel === "aluno" ? maisAluno(comPraticas) : [];
 
   return (

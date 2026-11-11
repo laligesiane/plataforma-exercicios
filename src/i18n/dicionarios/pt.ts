@@ -1170,6 +1170,7 @@ export const pt = {
   },
   rotulos: rotulosPt,
   editorAtividade: {
+    indiceExercicios: "Exercícios",
     // Lista
     titulo: "Atividades",
     bibliotecaPublica: "Biblioteca pública",

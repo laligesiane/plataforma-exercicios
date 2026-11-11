@@ -1331,6 +1331,7 @@ export const en: Dicionario = {
     midias: { imagem: "Image", audio: "Audio", video: "Video" },
   },
   editorAtividade: {
+    indiceExercicios: "Exercises",
     titulo: "Activities",
     bibliotecaPublica: "Public library",
     nova: "+ New activity",

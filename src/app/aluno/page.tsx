@@ -193,6 +193,9 @@ export default async function MinhaConta() {
         </section>
       )}
 
+      {/* Desktop em duas colunas: à esquerda o que fazer, à direita o progresso. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8">
+      <div className="min-w-0">
       {/* Com algo para hoje, a agenda vem primeiro; sem nada, o "Para fazer" sobe e a agenda vai para depois. */}
       {!novo && agendaCheia && agenda}
 
@@ -248,7 +251,7 @@ export default async function MinhaConta() {
       {continuar.length > 0 && (
         <section aria-label={tx.continuar} className="mt-6">
           <h2 className="text-sm font-bold tracking-wide text-tinta-suave uppercase">{tx.continuar}</h2>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
             {continuar.map((c) => (
               <li key={c.href}>
                 <Link
@@ -269,6 +272,10 @@ export default async function MinhaConta() {
         </section>
       )}
 
+      </div>
+
+      {/* Coluna da direita no desktop: progresso e atalhos. No celular tudo fica numa coluna só. */}
+      <div className="min-w-0">
       <SequenciaBrotinho dias={diasEstudados} hoje={hoje} />
 
       {!novo && (
@@ -293,7 +300,7 @@ export default async function MinhaConta() {
               {tx.verTodos}
             </Link>
           </div>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             {meusCursos.cursos.map((c) => (
               <li key={c.id}>
                 <CartaoCurso
@@ -346,6 +353,8 @@ export default async function MinhaConta() {
           </ul>
         </section>
       )}
+      </div>
+      </div>
 
     </LayoutConta>
   );

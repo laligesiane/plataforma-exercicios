@@ -164,7 +164,9 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
           <Previa atividade={atual} exercicios={exercicios.map(limparExercicio)} />
         </div>
       ) : (
-        <div className="mt-6 space-y-6">
+        // No desktop: exercícios à esquerda e, numa coluna fixa à direita, o índice dos exercícios e quem vê a atividade.
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="min-w-0 space-y-6">
           <section className="space-y-4 rounded-2xl border border-linha p-5 sm:p-6">
             <div>
               <label htmlFor="titulo" className={rotulo}>
@@ -389,6 +391,24 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
             </div>
             <p className="mt-3 text-xs text-tinta-suave">{t.midiaDica}</p>
           </section>
+        </div>
+
+        <aside className="space-y-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-9rem)] lg:overflow-y-auto">
+          {exercicios.length > 0 && (
+            <nav aria-label={t.indiceExercicios} className="hidden rounded-2xl bg-suave p-5 lg:block">
+              <h2 className="text-sm font-bold tracking-wide text-tinta-suave uppercase">{t.indiceExercicios}</h2>
+              <ol className="mt-2 space-y-1 text-sm">
+                {exercicios.map((e, i) => (
+                  <li key={e.id}>
+                    <a href={`#exercicio-${i + 1}`} className="-mx-2 flex gap-2 rounded-lg px-2 py-1 hover:bg-fundo hover:text-primaria">
+                      <span className="font-bold text-tinta-suave tabular-nums">{i + 1}.</span>
+                      <span className="min-w-0 truncate">{e.titulo?.trim() || d.rotulos.tipos[e.tipo]}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
 
           <section className="space-y-4 rounded-2xl border border-linha p-5 sm:p-6">
             <h2 className="text-lg font-bold">{t.quemPode}</h2>
@@ -471,6 +491,7 @@ export function EditorAtividade({ inicial, exerciciosIniciais, turmas, turmasIni
               {t.apagar}
             </button>
           </form>
+        </aside>
         </div>
       )}
 
@@ -530,7 +551,7 @@ export function EditorExercicio({
   }
 
   return (
-    <section className="rounded-2xl border border-linha p-5 sm:p-6">
+    <section id={`exercicio-${numero}`} className="scroll-mt-6 rounded-2xl border border-linha p-5 sm:p-6">
       <header className="mb-4 flex items-center gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primaria-suave text-sm font-extrabold text-primaria">
           {numero}

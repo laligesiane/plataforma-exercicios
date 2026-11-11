@@ -29,12 +29,15 @@ export function BarraInferior({ papel, comPraticas = false, foto = null }: { pap
 
   // Com foto, o item "Perfil" mostra a foto no lugar do ícone.
   const iconePerfil = foto ? <Avatar foto={foto} className="size-6" /> : icones.perfil;
-  const comFoto = (itens: Item[]) => itens.map((i) => (i.href === "/perfil" ? { ...i, icone: iconePerfil } : i));
-  const abas = papel === "aluno" ? abasAluno : comFoto(abasProfessor);
+  // Perfil fica no "Mais" (para aluno e professor): a barra da professora tinha 6 itens e ficava apertada.
+  const abas = papel === "aluno" ? abasAluno : abasProfessor;
   const mais: Item[] =
     papel === "aluno"
       ? [...maisAluno(comPraticas), { href: "/perfil", chave: "perfil", icone: iconePerfil }]
-      : [{ href: "/professor/site", chave: "siteProfessor", icone: icones.site }];
+      : [
+          { href: "/professor/site", chave: "siteProfessor", icone: icones.site },
+          { href: "/perfil", chave: "perfil", icone: iconePerfil },
+        ];
   const maisAtivo = mais.some((m) => abaAtiva(caminho, m.href));
 
   const estiloAba = (ativa: boolean) =>
