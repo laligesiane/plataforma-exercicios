@@ -143,3 +143,21 @@ export function tempoEnsinando(desde: number | null | undefined, anoAtual = new 
   if (anos === 0) return `Ensina desde ${desde}`;
   return `Ensina há ${anos} ${anos === 1 ? "ano" : "anos"}`;
 }
+
+/* ---------- Modelo da página (onde fica a foto) e botão de WhatsApp ---------- */
+
+/** Mesma lista do banco (0045). "classico" é a página de sempre. */
+export const MODELOS = ["classico", "lateral", "capa", "minimalista"] as const;
+export type ModeloPagina = (typeof MODELOS)[number];
+
+export function lerModelo(valor: unknown): ModeloPagina {
+  return MODELOS.includes(valor as ModeloPagina) ? (valor as ModeloPagina) : "classico";
+}
+
+export const MAX_MENSAGEM_WHATSAPP = 200;
+
+/** Link do WhatsApp que já abre a conversa com a mensagem escrita. */
+export function linkWhatsApp(numero: string, mensagem: string): string {
+  const texto = mensagem.trim();
+  return texto ? `https://wa.me/${numero}?text=${encodeURIComponent(texto)}` : `https://wa.me/${numero}`;
+}

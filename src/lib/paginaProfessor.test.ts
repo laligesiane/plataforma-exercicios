@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fotoValida } from "./foto";
-import { formatarTelefone, infoRedes, lerContato, normalizarApelido, normalizarRede, problemaDaRede, problemaDoApelido, tempoEnsinando } from "./paginaProfessor";
+import { formatarTelefone, infoRedes, lerContato, lerModelo, linkWhatsApp, normalizarApelido, normalizarRede, problemaDaRede, problemaDoApelido, tempoEnsinando } from "./paginaProfessor";
 
 describe("página do professor", () => {
   it("normaliza o apelido", () => {
@@ -64,5 +64,16 @@ describe("foto de perfil", () => {
     expect(fotoValida(`${id}/../x.webp`, id)).toBe(false);
     expect(fotoValida(`ffffffff-4f50-6172-8394-a5b6c7d8e9f0/a.webp`, id)).toBe(false);
     expect(fotoValida(`${id}/a.svg`, id)).toBe(false);
+  });
+  it("lê o modelo da página com o clássico como padrão", () => {
+    expect(lerModelo("capa")).toBe("capa");
+    expect(lerModelo(undefined)).toBe("classico");
+    expect(lerModelo("outro")).toBe("classico");
+  });
+  it("monta o link do WhatsApp com a mensagem pronta", () => {
+    expect(linkWhatsApp("5511912345678", "Oi, tudo bem? Vim pelo site da Repasa.")).toBe(
+      "https://wa.me/5511912345678?text=Oi%2C%20tudo%20bem%3F%20Vim%20pelo%20site%20da%20Repasa.",
+    );
+    expect(linkWhatsApp("5511912345678", "  ")).toBe("https://wa.me/5511912345678");
   });
 });
