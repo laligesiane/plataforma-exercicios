@@ -3,6 +3,18 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Cabecalho } from "@/components/Cabecalho";
 import { cadastrosPorDia, podeVerPainel } from "@/lib/painel/acesso";
+import {
+  contarPor,
+  descricaoTurma,
+  materiaDaAtividade,
+  nomeEmbutido,
+  resumoAtividades,
+  resumoTurmas,
+  situacaoAtividade,
+  total,
+  type LinhaAtividade,
+  type LinhaTurma,
+} from "@/lib/painel/detalhes";
 import { criarClienteAdmin } from "@/lib/supabase/admin";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { supabaseConfigurado } from "@/lib/supabase/config";
@@ -12,6 +24,38 @@ export const dynamic = "force-dynamic";
 
 const DIA = 86_400_000;
 const DIAS_GRAFICO = 30;
+const RECENTES = 15;
+const LIMITE_LINHAS = 5000;
+
+const CAMPOS_TURMA =
+  "id, professor_id, nome, materia, idioma_ensinado, idioma_instrucao, criada_em, professor:perfil(nome), turma_aluno(count), atividade_turma(count)";
+
+/** Todas as turmas com professor e contagens. Se a coluna nivel (SQL 0044) ainda não existir, busca sem ela. */
+async function buscarTurmas(admin: Admin): Promise<LinhaTurma[]> {
+  const comNivel = await admin.from("turma").select(`${CAMPOS_TURMA}, nivel`).order("criada_em", { ascending: false }).limit(LIMITE_LINHAS);
+  if (!comNivel.error) return (comNivel.data ?? []) as unknown as LinhaTurma[];
+  const semNivel = await admin.from("turma").select(CAMPOS_TURMA).order("criada_em", { ascending: false }).limit(LIMITE_LINHAS);
+  return (semNivel.data ?? []) as unknown as LinhaTurma[];
+}
+
+async function buscarAtividades(admin: Admin): Promise<LinhaAtividade[]> {
+  const { data } = await admin
+    .from("atividade")
+    .select(
+      "id, titulo, materia, idioma_ensinado, publicada, publica, prazo, criada_em, professor:perfil(nome), exercicio(count), atividade_turma(count)",
+    )
+    .order("criada_em", { ascending: false })
+    .limit(LIMITE_LINHAS);
+  return (data ?? []) as unknown as LinhaAtividade[];
+}
+
+function dataCurta(iso: string) {
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
+}
+
+function plural(n: number, um: string, varios: string) {
+  return `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
+}
 
 type Admin = ReturnType<typeof criarClienteAdmin>;
 
@@ -88,6 +132,12 @@ const icones: Record<string, ReactNode> = {
       <path d="M14 3v5h5M9 13h7M9 17h5" />
     </>
   ),
+  prazo: (
+    <>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 9v4l2.5 2.5M9 2.5h6" />
+    </>
+  ),
   envio: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -96,9 +146,9 @@ const icones: Record<string, ReactNode> = {
   ),
 };
 
-function Icone({ nome }: { nome: string }) {
+function Icone({ nome, pequeno }: { nome: string; pequeno?: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden {...traco}>
+    <svg viewBox="0 0 24 24" className={`${pequeno ? "size-4" : "size-5"} shrink-0`} aria-hidden {...traco}>
       {icones[nome]}
     </svg>
   );
@@ -125,6 +175,51 @@ function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
       <h2 className="mb-3 text-lg font-extrabold">{titulo}</h2>
       {children}
     </section>
+  );
+}
+
+/** Número pequeno com rótulo, para a linha de destaques de cada seção. */
+function Destaque({ valor, rotulo }: { valor: string; rotulo: string }) {
+  return (
+    <div className="rounded-2xl border border-linha bg-fundo px-4 py-3">
+      <p className="text-2xl font-extrabold tracking-tight tabular-nums">{valor}</p>
+      <p className="text-sm text-tinta-suave">{rotulo}</p>
+    </div>
+  );
+}
+
+function Contador({ icone, texto }: { icone: string; texto: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icone nome={icone} pequeno />
+      {texto}
+    </span>
+  );
+}
+
+function Ranking({ titulo, itens, vazio }: { titulo: string; itens: { nome: string; total: number }[]; vazio: string }) {
+  const maior = Math.max(1, ...itens.map((i) => i.total));
+  return (
+    <div className="self-start rounded-2xl border border-linha bg-fundo p-4">
+      <h3 className="text-sm font-bold text-tinta-suave">{titulo}</h3>
+      {itens.length ? (
+        <ul className="mt-3 space-y-2.5">
+          {itens.map((i) => (
+            <li key={i.nome} className="text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <span className="min-w-0 truncate font-bold">{i.nome}</span>
+                <span className="shrink-0 tabular-nums text-tinta-suave">{i.total.toLocaleString("pt-BR")}</span>
+              </div>
+              <div className="mt-1 h-1.5 rounded-full bg-suave">
+                <div className="h-full rounded-full bg-primaria" style={{ width: `${(i.total / maior) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-tinta-suave">{vazio}</p>
+      )}
+    </div>
   );
 }
 
@@ -162,6 +257,9 @@ export default async function Painel() {
     envios7,
     { data: recentes },
     { data: ultimos },
+    listaTurmas,
+    listaAtividades,
+    { data: entregas },
   ] = await Promise.all([
     contar(admin, "perfil"),
     contar(admin, "perfil", (q) => q.eq("papel", "professor")),
@@ -178,7 +276,19 @@ export default async function Painel() {
     contar(admin, "envio", (q) => q.gte("enviado_em", desde(7))),
     admin.from("perfil").select("criado_em").gte("criado_em", desde(DIAS_GRAFICO)).limit(10000),
     admin.from("perfil").select("id, nome, papel, criado_em").order("criado_em", { ascending: false }).limit(10),
+    buscarTurmas(admin),
+    buscarAtividades(admin),
+    admin.from("envio").select("atividade_id").limit(50000),
   ]);
+
+  const entregasPorAtividade = contarPor((entregas ?? []).map((e) => e.atividade_id as string));
+  const rt = resumoTurmas(listaTurmas, desde(7));
+  const ra = resumoAtividades(listaAtividades, entregasPorAtividade, desde(7));
+  const tituloPorAtividade = new Map(listaAtividades.map((a) => [a.id, a.titulo]));
+  const maisEntregues = [...entregasPorAtividade.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([id, n]) => ({ nome: tituloPorAtividade.get(id) || "Atividade sem título", total: n }));
 
   const porDia = cadastrosPorDia((recentes ?? []).map((r) => r.criado_em as string), DIAS_GRAFICO, agora);
   const maiorDia = Math.max(0, ...porDia.map((d) => d.total));
@@ -250,8 +360,7 @@ export default async function Painel() {
                 <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                   <span className="min-w-0 truncate font-bold">{p.nome || "Sem nome"}</span>
                   <span className="shrink-0 text-tinta-suave">
-                    {p.papel === "professor" ? "Professor" : "Aluno"} ·{" "}
-                    {new Date(p.criado_em).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" })}
+                    {p.papel === "professor" ? "Professor" : "Aluno"} · {dataCurta(p.criado_em)}
                   </span>
                 </li>
               ))}
@@ -259,6 +368,91 @@ export default async function Painel() {
             </ul>
           </Secao>
         </div>
+
+        <Secao titulo="Turmas">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <Destaque valor={numero(rt.total)} rotulo="turmas no total" />
+            <Destaque valor={numero(rt.novas7)} rotulo="criadas em 7 dias" />
+            <Destaque valor={numero(rt.professores)} rotulo="professores com turma" />
+            <Destaque valor={rt.mediaAlunos.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} rotulo="alunos por turma, em média" />
+            <Destaque valor={numero(rt.semAlunos)} rotulo="turmas sem alunos" />
+            <Destaque valor={numero(rt.semAtividades)} rotulo="turmas sem atividades" />
+          </div>
+          <div className="mt-3 grid gap-3 lg:grid-cols-[2fr_1fr]">
+            <div className="rounded-2xl border border-linha bg-fundo">
+              <h3 className="border-b border-linha px-4 py-3 text-sm font-bold text-tinta-suave">Turmas mais recentes</h3>
+              <ul className="divide-y divide-linha">
+                {listaTurmas.slice(0, RECENTES).map((t) => (
+                  <li key={t.id} className="px-4 py-3 text-sm">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0 truncate font-bold">{t.nome}</span>
+                      <span className="shrink-0 text-tinta-suave tabular-nums">{dataCurta(t.criada_em)}</span>
+                    </div>
+                    <p className="mt-0.5 truncate text-tinta-suave">
+                      {nomeEmbutido(t.professor)} · {descricaoTurma(t)}
+                    </p>
+                    <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-tinta-suave">
+                      <Contador icone="aluno" texto={plural(total(t.turma_aluno), "aluno", "alunos")} />
+                      <Contador icone="atividade" texto={plural(total(t.atividade_turma), "atividade", "atividades")} />
+                    </p>
+                  </li>
+                ))}
+                {!listaTurmas.length && <li className="px-4 py-3 text-sm text-tinta-suave">Nenhuma turma ainda.</li>}
+              </ul>
+            </div>
+            <Ranking titulo="Matérias das turmas" itens={rt.assuntos} vazio="Nenhuma turma ainda." />
+          </div>
+        </Secao>
+
+        <Secao titulo="Atividades">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <Destaque valor={numero(ra.total)} rotulo="atividades no total" />
+            <Destaque valor={numero(ra.novas7)} rotulo="criadas em 7 dias" />
+            <Destaque valor={numero(ra.rascunhos)} rotulo="ainda em rascunho" />
+            <Destaque valor={numero(ra.naBiblioteca)} rotulo="na biblioteca pública" />
+            <Destaque valor={numero(ra.comPrazo)} rotulo="com prazo" />
+            <Destaque valor={numero(ra.publicadasSemEntrega)} rotulo="publicadas sem entrega" />
+          </div>
+          <div className="mt-3 grid gap-3 lg:grid-cols-[2fr_1fr]">
+            <div className="rounded-2xl border border-linha bg-fundo">
+              <h3 className="border-b border-linha px-4 py-3 text-sm font-bold text-tinta-suave">Atividades mais recentes</h3>
+              <ul className="divide-y divide-linha">
+                {listaAtividades.slice(0, RECENTES).map((a) => {
+                  const materia = materiaDaAtividade(a);
+                  return (
+                    <li key={a.id} className="px-4 py-3 text-sm">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="min-w-0 truncate font-bold">{a.titulo || "Atividade sem título"}</span>
+                        <span className="shrink-0 text-tinta-suave tabular-nums">{dataCurta(a.criada_em)}</span>
+                      </div>
+                      <p className="mt-0.5 truncate text-tinta-suave">
+                        {nomeEmbutido(a.professor)}
+                        {materia && ` · ${materia}`} ·{" "}
+                        <span className={a.publicada ? "font-bold text-primaria" : undefined}>{situacaoAtividade(a)}</span>
+                      </p>
+                      <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-tinta-suave">
+                        <Contador icone="materia" texto={plural(total(a.exercicio), "exercício", "exercícios")} />
+                        <Contador icone="turma" texto={plural(total(a.atividade_turma), "turma", "turmas")} />
+                        <Contador icone="envio" texto={plural(entregasPorAtividade.get(a.id) ?? 0, "entrega", "entregas")} />
+                        {a.prazo && (
+                          <Contador
+                            icone="prazo"
+                            texto={`prazo ${new Date(`${a.prazo}T12:00:00Z`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" })}`}
+                          />
+                        )}
+                      </p>
+                    </li>
+                  );
+                })}
+                {!listaAtividades.length && <li className="px-4 py-3 text-sm text-tinta-suave">Nenhuma atividade ainda.</li>}
+              </ul>
+            </div>
+            <div className="space-y-3 self-start">
+              <Ranking titulo="Mais entregues" itens={maisEntregues} vazio="Nenhuma entrega ainda." />
+              <Ranking titulo="Matérias das atividades" itens={ra.assuntos} vazio="Nenhuma atividade ainda." />
+            </div>
+          </div>
+        </Secao>
       </main>
     </>
   );
