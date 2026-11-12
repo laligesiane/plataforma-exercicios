@@ -59,6 +59,7 @@ export async function salvarPaginaProfessor(_estado: EstadoFormulario, formData:
       modelo: lerModelo(formData.get("modelo")),
       mensagem_whatsapp: texto("mensagem_whatsapp", MAX_MENSAGEM_WHATSAPP),
       publicada: formData.get("publicada") === "on",
+      na_busca: formData.get("na_busca") === "on",
       atualizada_em: new Date().toISOString(),
     },
     { onConflict: "professor_id" },
@@ -66,7 +67,9 @@ export async function salvarPaginaProfessor(_estado: EstadoFormulario, formData:
   if (error) {
     if (error.code === "23505") return { erro: (await tx()).enderecoUsado };
     if (error.code === "PGRST204" || error.code === "42703") {
-      return { erro: /modelo|mensagem_whatsapp/.test(error.message) ? (await tx()).falta0045 : (await tx()).falta0038 };
+      const erros = await tx();
+      if (/na_busca/.test(error.message)) return { erro: erros.falta0046 };
+      return { erro: /modelo|mensagem_whatsapp/.test(error.message) ? erros.falta0045 : erros.falta0038 };
     }
     return { erro: (await tx()).naoSalvouPagina };
   }

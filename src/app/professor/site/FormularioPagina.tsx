@@ -39,6 +39,8 @@ export type PaginaSalva = {
   // Campos da 0045.
   modelo?: string;
   mensagem_whatsapp?: string;
+  // Campo da 0046.
+  na_busca?: boolean;
 } & Partial<Record<Rede, string>>;
 
 /** Prefixo mostrado antes do campo, para o professor ver que só precisa do usuário. */
@@ -311,6 +313,13 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
         <input type="checkbox" name="publicada" defaultChecked={pagina?.publicada ?? false} className={caixaMarcar} />
         {t.noArCheck}
       </label>
+      <div>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" name="na_busca" defaultChecked={pagina?.na_busca ?? false} className={caixaMarcar} />
+          {t.naBusca}
+        </label>
+        <p className="mt-1 ml-7 text-xs text-tinta-suave">{t.naBuscaAjuda}</p>
+      </div>
       <Mensagem estado={estado} />
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={enviando} className={botaoPrimario}>
