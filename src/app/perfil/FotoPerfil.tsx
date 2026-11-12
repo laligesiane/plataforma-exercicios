@@ -8,10 +8,10 @@ import { criarClienteNavegador } from "@/lib/supabase/navegador";
 import { useDicionario } from "@/i18n/cliente";
 import { removerFoto, salvarFoto } from "./actions-foto";
 
-const LADO = 400;
+const LADO = 800;
 const ACEITOS = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"];
 
-/** Recorta o centro da imagem num quadrado de 400x400 e devolve WebP (ou JPEG, se o navegador não gerar WebP). */
+/** Recorta o centro da imagem num quadrado de 800x800 (nítida também no modelo Capa da página do professor) e devolve WebP (ou JPEG, se o navegador não gerar WebP). */
 async function prepararFoto(arquivo: File): Promise<Blob> {
   const imagem = await createImageBitmap(arquivo);
   const lado = Math.min(imagem.width, imagem.height);

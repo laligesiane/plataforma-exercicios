@@ -5,7 +5,7 @@ import { obterDicionario } from "@/i18n/servidor";
 import { avisoPalavrao } from "@/lib/palavroes/servidor";
 import { revalidatePath } from "next/cache";
 import type { EstadoFormulario } from "@/components/ui/Mensagem";
-import { MODALIDADES, normalizarApelido, normalizarRede, problemaDaRede, problemaDoApelido, REDES, type Rede } from "@/lib/paginaProfessor";
+import { lerModelo, MAX_MENSAGEM_WHATSAPP, MODALIDADES, normalizarApelido, normalizarRede, problemaDaRede, problemaDoApelido, REDES, type Rede } from "@/lib/paginaProfessor";
 import { obterPerfil } from "@/lib/perfil";
 import { lerCorResumo } from "@/lib/resumos";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -37,7 +37,7 @@ export async function salvarPaginaProfessor(_estado: EstadoFormulario, formData:
     return { erro: fmt((await tx()).anoEnsino, { ano: anoAtual }) };
   }
   const modalidade = texto("modalidade", 20);
-  const palavrao = await avisoPalavrao(apelido, nome, ...["destaque", "bio", "materias", "formacao", "cidade", "contato"].map((c) => texto(c, 1500)));
+  const palavrao = await avisoPalavrao(apelido, nome, ...["destaque", "bio", "materias", "formacao", "cidade", "contato", "mensagem_whatsapp"].map((c) => texto(c, 1500)));
   if (palavrao) return { erro: palavrao };
 
   const supabase = await criarClienteServidor();
@@ -56,6 +56,8 @@ export async function salvarPaginaProfessor(_estado: EstadoFormulario, formData:
       contato: texto("contato", 200),
       ...redes,
       cor: lerCorResumo(formData.get("cor")),
+      modelo: lerModelo(formData.get("modelo")),
+      mensagem_whatsapp: texto("mensagem_whatsapp", MAX_MENSAGEM_WHATSAPP),
       publicada: formData.get("publicada") === "on",
       atualizada_em: new Date().toISOString(),
     },
@@ -63,7 +65,9 @@ export async function salvarPaginaProfessor(_estado: EstadoFormulario, formData:
   );
   if (error) {
     if (error.code === "23505") return { erro: (await tx()).enderecoUsado };
-    if (error.code === "PGRST204" || error.code === "42703") return { erro: (await tx()).falta0038 };
+    if (error.code === "PGRST204" || error.code === "42703") {
+      return { erro: /modelo|mensagem_whatsapp/.test(error.message) ? (await tx()).falta0045 : (await tx()).falta0038 };
+    }
     return { erro: (await tx()).naoSalvouPagina };
   }
   revalidatePath("/professor/site");

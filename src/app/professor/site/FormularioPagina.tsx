@@ -7,7 +7,18 @@ import { useActionState, useState } from "react";
 import { IconeRede } from "@/components/IconeRede";
 import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, caixaMarcar, campo, rotulo } from "@/components/ui/estilos";
-import { formatarTelefone, infoRedes, MODALIDADES, normalizarApelido, REDES, type Rede } from "@/lib/paginaProfessor";
+import {
+  formatarTelefone,
+  infoRedes,
+  lerModelo,
+  MAX_MENSAGEM_WHATSAPP,
+  MODALIDADES,
+  MODELOS,
+  normalizarApelido,
+  REDES,
+  type ModeloPagina,
+  type Rede,
+} from "@/lib/paginaProfessor";
 import { coresResumo, lerCorResumo } from "@/lib/resumos";
 import { salvarPaginaProfessor } from "./actions";
 
@@ -25,6 +36,9 @@ export type PaginaSalva = {
   modalidade?: string;
   cidade?: string;
   cor?: string;
+  // Campos da 0045.
+  modelo?: string;
+  mensagem_whatsapp?: string;
 } & Partial<Record<Rede, string>>;
 
 /** Prefixo mostrado antes do campo, para o professor ver que só precisa do usuário. */
@@ -42,6 +56,59 @@ function valorInicial(rede: Rede, valor = "") {
   return valor.startsWith("55") ? formatarTelefone(valor) : `+${valor}`;
 }
 
+/** Desenho pequeno de cada modelo, para o professor ver onde a foto fica. */
+function Miniatura({ modelo }: { modelo: ModeloPagina }) {
+  const linha = (largura: string) => <span className={`block h-1.5 rounded-full bg-linha ${largura}`} />;
+  const foto = "bg-primaria/60";
+  return (
+    <span aria-hidden className="block h-20 overflow-hidden rounded-xl border border-linha bg-fundo p-2">
+      {modelo === "classico" && (
+        <span className="flex h-full flex-col gap-1.5">
+          <span className="flex items-center gap-1.5">
+            <span className={`size-6 shrink-0 rounded-full ${foto}`} />
+            <span className="flex flex-1 flex-col gap-1">
+              {linha("w-3/4")}
+              {linha("w-1/2")}
+            </span>
+          </span>
+          {linha("w-full")}
+          {linha("w-5/6")}
+        </span>
+      )}
+      {modelo === "lateral" && (
+        <span className="flex h-full gap-1.5">
+          <span className={`w-2/5 shrink-0 rounded-md ${foto}`} />
+          <span className="flex flex-1 flex-col gap-1.5 pt-1">
+            {linha("w-full")}
+            {linha("w-3/4")}
+            {linha("w-full")}
+            {linha("w-2/3")}
+          </span>
+        </span>
+      )}
+      {modelo === "capa" && (
+        <span className="-m-2 flex h-[calc(100%+1rem)] flex-col gap-1.5">
+          <span className={`flex h-3/5 items-end p-1.5 ${foto}`}>
+            <span className="block h-1.5 w-1/2 rounded-full bg-white/90" />
+          </span>
+          <span className="flex flex-col gap-1 px-2">
+            {linha("w-full")}
+            {linha("w-2/3")}
+          </span>
+        </span>
+      )}
+      {modelo === "minimalista" && (
+        <span className="flex h-full flex-col items-center gap-1.5">
+          <span className={`size-4 shrink-0 rounded-full ${foto}`} />
+          {linha("w-1/2")}
+          {linha("w-2/3")}
+          <span className="block h-2 w-2/5 rounded-full bg-primaria" />
+        </span>
+      )}
+    </span>
+  );
+}
+
 function Subtitulo({ children }: { children: React.ReactNode }) {
   return <h3 className="pt-2 text-sm font-extrabold tracking-wide text-tinta-suave uppercase">{children}</h3>;
 }
@@ -50,6 +117,7 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
   const [estado, acao, enviando] = useActionState(salvarPaginaProfessor, null);
   const [apelido, setApelido] = useState(pagina?.apelido ?? normalizarApelido(nomePadrao));
   const [cor, setCor] = useState(lerCorResumo(pagina?.cor));
+  const [modelo, setModelo] = useState(lerModelo(pagina?.modelo));
   const anoAtual = new Date().getFullYear();
   const d = useDicionario();
   const t = d.sitePro;
@@ -81,20 +149,19 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
           {t.nome}
         </label>
         <input id="pagina-nome" name="nome" defaultValue={pagina?.nome ?? nomePadrao} required maxLength={80} className={campo} />
-        <p className="mt-1 text-xs text-tinta-suave">{t.foto1} <Link href="/perfil" className="font-bold text-primaria hover:underline">{t.perfil}</Link>.</p>
+        <p className="mt-1 text-xs text-tinta-suave">
+          {t.foto1}{" "}
+          <Link href="/perfil" className="font-bold text-primaria hover:underline">
+            {t.perfil}
+          </Link>
+          .
+        </p>
       </div>
       <div>
         <label htmlFor="destaque" className={rotulo}>
           {t.destaque}
         </label>
-        <input
-          id="destaque"
-          name="destaque"
-          defaultValue={pagina?.destaque ?? ""}
-          maxLength={120}
-          placeholder={t.destaqueExemplo}
-          className={campo}
-        />
+        <input id="destaque" name="destaque" defaultValue={pagina?.destaque ?? ""} maxLength={120} placeholder={t.destaqueExemplo} className={campo} />
       </div>
       <div>
         <label htmlFor="bio" className={rotulo}>
@@ -191,10 +258,40 @@ export function FormularioPagina({ pagina, nomePadrao }: { pagina: PaginaSalva |
         ))}
       </div>
       <div>
+        <label htmlFor="mensagem_whatsapp" className={rotulo}>
+          {t.mensagemWhatsapp}
+        </label>
+        <textarea
+          id="mensagem_whatsapp"
+          name="mensagem_whatsapp"
+          defaultValue={pagina?.mensagem_whatsapp ?? ""}
+          maxLength={MAX_MENSAGEM_WHATSAPP}
+          rows={2}
+          placeholder={t.mensagemWhatsappPadrao}
+          className={campo}
+        />
+        <p className="mt-1 text-xs text-tinta-suave">{fmt(t.mensagemWhatsappAjuda, { padrao: t.mensagemWhatsappPadrao })}</p>
+      </div>
+      <div>
         <label htmlFor="contato" className={rotulo}>
           {t.contato}
         </label>
         <input id="contato" name="contato" defaultValue={pagina?.contato ?? ""} maxLength={200} placeholder={t.contatoExemplo} className={campo} />
+      </div>
+
+      <Subtitulo>{t.modelo}</Subtitulo>
+      <p className="-mt-2 text-sm text-tinta-suave">{t.modeloTexto}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="radiogroup" aria-label={t.modelo}>
+        {MODELOS.map((valor) => (
+          <label key={valor} className="cursor-pointer">
+            <input type="radio" name="modelo" value={valor} checked={modelo === valor} onChange={() => setModelo(valor)} className="peer sr-only" />
+            <span className="block h-full rounded-2xl border-2 border-linha p-2 transition-colors peer-checked:border-primaria peer-checked:bg-primaria-suave peer-focus-visible:outline-2 peer-focus-visible:outline-primaria">
+              <Miniatura modelo={valor} />
+              <span className="mt-2 block text-sm font-bold">{t.modelos[valor].nome}</span>
+              <span className="block text-xs text-tinta-suave">{t.modelos[valor].texto}</span>
+            </span>
+          </label>
+        ))}
       </div>
 
       <Subtitulo>{t.cor}</Subtitulo>
