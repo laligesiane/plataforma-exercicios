@@ -69,6 +69,14 @@ export const icones = {
       <path d="M12 14c-1-4-5-6-8-5 0 4 4 6 8 5zM12 12c1-4 5-6 8-5 0 4-4 6-8 5z" />
     </Icone>
   ),
+  professores: (
+    <Icone>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+      <circle cx="11" cy="9.5" r="2.2" />
+      <path d="M7.5 15a4 4 0 0 1 7 0" />
+    </Icone>
+  ),
   turmas: (
     <Icone>
       <circle cx="9" cy="8" r="3.5" />
@@ -126,6 +134,7 @@ export const abasProfessor: Item[] = [
 export const maisAluno = (comPraticas: boolean): Item[] => [
   ...(comPraticas ? ([{ href: "/aluno/praticas", chave: "praticas", icone: icones.praticas }] as Item[]) : []),
   { href: "/aluno/foco", chave: "modoFoco", icone: icones.foco },
+  { href: "/aluno/professores", chave: "professores", icone: icones.professores },
 ];
 
 /** Páginas que moram dentro de outra aba e devem acendê-la no menu. */

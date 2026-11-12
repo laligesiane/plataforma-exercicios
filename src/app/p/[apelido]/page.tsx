@@ -1,4 +1,6 @@
+import { fmt } from "@/i18n/config";
 import { obterDicionario } from "@/i18n/servidor";
+import { EMAIL_CONTATO } from "@/lib/contato";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -310,7 +312,15 @@ export default async function PaginaDoProfessor({ params }: Params) {
       </Bloco>
     );
 
-  const rodape = <p className="mt-10 text-center text-sm text-tinta-suave">Grátis e sem anúncios, com a correção na hora e a explicação de cada erro.</p>;
+  const assuntoDenuncia = fmt(d.buscaProfessores.assuntoDenuncia, { endereco: `repasa.com.br/p/${pagina.apelido}` });
+  const rodape = (
+    <div className="mt-10 flex flex-col items-center gap-2 text-center text-sm text-tinta-suave">
+      <p>Grátis e sem anúncios, com a correção na hora e a explicação de cada erro.</p>
+      <a href={`mailto:${EMAIL_CONTATO}?subject=${encodeURIComponent(assuntoDenuncia)}`} className="text-xs underline hover:text-tinta">
+        {d.buscaProfessores.denunciar}
+      </a>
+    </div>
+  );
 
   /* ---------- Cada modelo muda onde fica a foto; os blocos são os mesmos. ---------- */
 
