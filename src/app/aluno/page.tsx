@@ -11,7 +11,7 @@ import { diasDeEstudo } from "@/lib/sequencia";
 import { continuarDeOndeParou } from "@/lib/continuar";
 import { agendaDeHoje } from "@/lib/hoje";
 import { camposDataTurma, somarDias, type DataTurma } from "@/lib/importar-calendario";
-import { AgendaHoje } from "./AgendaHoje";
+import { AgendaHoje, IconeAgenda } from "./AgendaHoje";
 import { CartaoCurso } from "./cursos/CartaoCurso";
 import { carregarCursos, SEM_CURSO } from "./cursos/dados";
 import { SequenciaBrotinho } from "./SequenciaBrotinho";
@@ -19,6 +19,8 @@ import { carregarResumosDoAluno } from "./dados";
 import { LayoutConta } from "./LayoutConta";
 import { CampoCodigoTurma } from "@/components/CampoCodigoTurma";
 import { icones } from "@/components/navegacao";
+import { cores, type Cor } from "@/lib/mapas";
+import type { ReactNode } from "react";
 
 
 export default async function MinhaConta() {
@@ -30,11 +32,10 @@ export default async function MinhaConta() {
   const locale = LANG_HTML[idioma];
   const formatoDia = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
-  const [{ data: turmas }, { data: atribuicoes }, { data: respostas }, { data: horarios }, { data: aulasDb }, { data: materias }, { count: pendentes }, { count: paraRepassar }, { data: envios }, { data: compromissosDb }, { data: momentosResposta }, { data: momentosRevisao }, { data: datasDb }, resumos, meusCursos] =
+  const [{ data: turmas }, { data: atribuicoes }, { data: horarios }, { data: aulasDb }, { data: materias }, { count: pendentes }, { count: paraRepassar }, { data: envios }, { data: compromissosDb }, { data: momentosResposta }, { data: momentosRevisao }, { data: datasDb }, resumos, meusCursos] =
     await Promise.all([
       supabase.from("turma").select("id, nome"),
       supabase.from("atividade_turma").select("turma(nome), atividade(id, titulo, prazo, publicada)"),
-      supabase.from("resposta").select("atividade_id").eq("aluno_id", perfil.id),
       supabase.from("turma_horario").select("turma_id, dia_semana, hora_inicio, duracao_min, fuso"),
       supabase.from("aula").select("id, turma_id, data, titulo").gte("data", hoje).order("data"),
       supabase.from("materia").select("id, nome, cor, resumo(count)").order("criada_em"),
@@ -68,7 +69,6 @@ export default async function MinhaConta() {
   const nomeTurma = new Map((turmas ?? []).map((t) => [t.id, t.nome]));
   type Atribuicao = { turma: { nome: string } | null; atividade: { id: string; titulo: string; prazo: string | null; publicada: boolean } | null };
   const atribuidas = ((atribuicoes ?? []) as unknown as Atribuicao[]).filter((a) => a.atividade?.publicada !== false);
-  const atividades = new Set(atribuidas.flatMap((a) => (a.atividade ? [a.atividade.id] : [])));
   const porAtividade = new Map(
     atribuidas.flatMap((a) =>
       a.atividade ? [[a.atividade.id, { ...a.atividade, turma: a.turma?.nome ?? "" }] as const] : [],
@@ -82,8 +82,6 @@ export default async function MinhaConta() {
   );
   // O que é de hoje ou está atrasado já aparece na "Agenda de hoje": aqui fica só o que vem depois.
   const paraFazer = todasPendencias.filter((p) => !p.data || p.data > hoje);
-  const comecadas = new Set((respostas ?? []).map((r) => r.atividade_id).filter((id) => atividades.has(id)));
-  const novas = atividades.size - comecadas.size;
   // Conta como estudo: responder atividade, repassar erros e mexer nos próprios resumos.
   const diasEstudados = diasDeEstudo([
     ...(momentosResposta ?? []).map((r) => r.criada_em as string),
@@ -130,26 +128,8 @@ export default async function MinhaConta() {
     resumos,
   );
 
-  const atalhos = [
-    {
-      href: "/aluno/atividades",
-      titulo: tx.atividades,
-      numero: atividades.size,
-      detalhe: atividades.size === 0 ? tx.nenhumaAinda : novas > 0 ? (novas === 1 ? tx.nova1 : fmt(tx.novasN, { n: novas })) : tx.todasComecadas,
-    },
-    {
-      href: "/aluno/cursos",
-      titulo: tx.cursos,
-      // Conta cursos de verdade (antes contava matérias: 1 curso com 3 matérias aparecia como 3).
-      numero: meusCursos.cursos.length,
-      detalhe: `${(materias ?? []).length === 1 ? d.cursos.materias1 : fmt(d.cursos.materiasN, { n: (materias ?? []).length })} · ${resumos.length === 1 ? tx.resumos1 : fmt(tx.resumosN, { n: resumos.length })}`,
-    },
-  ];
-
-  const agendaCheia = itensHoje.length > 0;
   const agenda = (
     <AgendaHoje
-      className="mt-8"
       itens={itensHoje}
       proxima={proxima}
       pedidosAguardando={pendentes ?? 0}
@@ -159,203 +139,263 @@ export default async function MinhaConta() {
 
   return (
     <LayoutConta titulo={perfil.nome ? fmt(tx.olaNome, { nome: perfil.nome }) : tx.ola} descricao={tx.descricao}>
-      {novo && (
-        <section aria-labelledby="boas-vindas" className="mt-8 rounded-2xl bg-primaria-suave p-5 sm:p-6">
-          <h2 id="boas-vindas" className="text-lg font-extrabold">
-            {tx.boasVindas}
-          </h2>
-          <p className="mt-1 text-sm">{tx.boasVindasTexto}</p>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <div className="rounded-2xl bg-fundo p-4">
-              <p className="flex items-center gap-2 font-bold">
-                <span className="text-primaria" aria-hidden>
-                  {icones.turmas}
-                </span>
-                {tx.tenhoProfessor}
-              </p>
-              <p className="mt-1 text-sm text-tinta-suave">{tx.tenhoProfessorTexto}</p>
-              <CampoCodigoTurma compacto />
-            </div>
-            <Link href="/aluno/cursos" className="block rounded-2xl bg-fundo p-4 transition-colors hover:ring-2 hover:ring-primaria">
-              <span className="flex items-center gap-2 font-bold">
-                <span className="text-primaria" aria-hidden>
-                  {icones.materias}
-                </span>
-                {tx.estudoSozinho}
-              </span>
-              <span className="mt-1 block text-sm text-tinta-suave">{tx.estudoSozinhoTexto}</span>
-              <span className="mt-4 inline-block rounded-full bg-primaria px-4 py-1.5 text-sm font-bold text-white">{tx.criarCurso}</span>
-            </Link>
-          </div>
-          <Link href="/experimente" className="mt-4 inline-block text-sm font-bold text-primaria hover:underline">
-            {tx.experimentarDemo}
-          </Link>
-        </section>
-      )}
+      {/* Duas colunas no computador: à esquerda o que fazer, à direita o progresso e os seus cursos.
+          No celular fica uma coluna só, na mesma ordem. Todos os blocos usam o mesmo título com ícone. */}
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-6">
+          {novo && (
+            <section aria-labelledby="boas-vindas">
+              <h2 id="boas-vindas" className="text-xl font-extrabold">
+                {tx.boasVindas}
+              </h2>
+              <p className="mt-1 text-tinta-suave">{tx.boasVindasTexto}</p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div className="flex flex-col rounded-2xl border border-linha p-5">
+                  <IconeQuadro>{icones.turmas}</IconeQuadro>
+                  <p className="mt-3 font-extrabold">{tx.tenhoProfessor}</p>
+                  <p className="mt-1 text-sm text-tinta-suave">{tx.tenhoProfessorTexto}</p>
+                  <div className="mt-auto">
+                    <CampoCodigoTurma compacto />
+                  </div>
+                </div>
+                <div className="flex flex-col rounded-2xl border border-linha p-5">
+                  <IconeQuadro>{icones.materias}</IconeQuadro>
+                  <p className="mt-3 font-extrabold">{tx.estudoSozinho}</p>
+                  <p className="mt-1 text-sm text-tinta-suave">{tx.estudoSozinhoTexto}</p>
+                  <div className="mt-auto pt-3">
+                    <Link
+                      href="/aluno/cursos"
+                      className="inline-flex h-11 items-center rounded-full bg-primaria px-5 text-sm font-bold text-white transition-opacity hover:opacity-90"
+                    >
+                      {tx.criarCurso}
+                    </Link>
+                  </div>
+                </div>
+              </div>
+              <LinhaLink href="/experimente" icone={iconePlay} titulo={tx.experimentarDemo} detalhe={tx.demoTexto} className="mt-3" />
+            </section>
+          )}
 
-      {/* Desktop em duas colunas: à esquerda o que fazer, à direita o progresso. */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start lg:gap-8">
-      <div className="min-w-0">
-      {/* Com algo para hoje, a agenda vem primeiro; sem nada, o "Para fazer" sobe e a agenda vai para depois. */}
-      {!novo && agendaCheia && agenda}
+          {!novo && agenda}
 
-      {paraFazer.length > 0 && (
-        <section className={`${agendaCheia ? "mt-6" : "mt-8"} rounded-2xl border border-linha p-5 sm:p-6`}>
-          <h2 className="text-lg font-bold">{tx.paraFazer}</h2>
-          <ul className="mt-2 divide-y divide-linha">
-            {paraFazer.slice(0, 6).map((p) => {
-              const prazo = rotuloPrazo(p.data, hoje, d.datas, p.tipoData);
-              return (
-                <li key={p.chave}>
-                  <Link href={p.href} className="flex items-baseline justify-between gap-4 py-2.5 hover:text-primaria">
-                    <span className="min-w-0">
-                      <span className="block font-semibold">{p.titulo}</span>
-                      <span className="block text-sm text-tinta-suave">
-                        {p.origem === "atividade" ? d.datas.atividade : d.datas.compromisso}
-                        {p.detalhe ? ` · ${p.detalhe}` : ""}
-                      </span>
-                    </span>
-                    {prazo && (
+          {(paraRepassar ?? 0) > 0 && (
+            <LinhaLink
+              href="/aluno/revisar"
+              icone={icones.repasar}
+              titulo={tx.repasarErros}
+              detalhe={paraRepassar === 1 ? tx.voltam1 : fmt(tx.voltamN, { n: paraRepassar ?? 0 })}
+              acao={tx.comecar}
+              destaque
+            />
+          )}
+
+          {continuar.length > 0 && (
+            <Bloco titulo={tx.continuar} icone={<IconeAgenda nome="atraso" />}>
+              <ul className="grid gap-2 sm:grid-cols-2">
+                {continuar.map((c) => (
+                  <li key={c.href}>
+                    <LinhaLink
+                      href={c.href}
+                      icone={c.tipo === "Atividade" ? icones.atividades : icones.resumos}
+                      rotulo={c.tipo === "Atividade" ? d.datas.atividade : d.datas.resumo}
+                      titulo={c.titulo}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Bloco>
+          )}
+
+          {paraFazer.length > 0 && (
+            <Bloco titulo={tx.paraFazer} icone={icones.atividades} link={{ href: "/aluno/agenda", texto: tx.verTodos }}>
+              <ul className="divide-y divide-linha rounded-2xl border border-linha px-4">
+                {paraFazer.slice(0, 6).map((p) => {
+                  const prazo = rotuloPrazo(p.data, hoje, d.datas, p.tipoData);
+                  return (
+                    <li key={p.chave}>
+                      <Link href={p.href} className="group flex items-center gap-3 py-3">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-suave text-tinta-suave group-hover:bg-primaria-suave group-hover:text-primaria">
+                          <IconeAgenda nome={p.origem === "atividade" ? "atividade" : "compromisso"} />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-bold group-hover:text-primaria">{p.titulo}</span>
+                          <span className="block truncate text-sm text-tinta-suave">
+                            {p.origem === "atividade" ? d.datas.atividade : d.datas.compromisso}
+                            {p.detalhe ? ` · ${p.detalhe}` : ""}
+                          </span>
+                        </span>
+                        {prazo && (
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${prazo.atrasado ? "bg-erro-fundo text-erro" : "bg-suave text-tinta-suave"}`}
+                          >
+                            {prazo.texto}
+                          </span>
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              {paraFazer.length > 6 && <p className="mt-2 text-sm text-tinta-suave">{fmt(tx.eMais, { n: paraFazer.length - 6 })}</p>}
+            </Bloco>
+          )}
+        </div>
+
+        {/* Coluna da direita no computador: a semana com o Brotinho, os cursos e os resumos. */}
+        <div className="flex min-w-0 flex-col gap-6">
+          <SequenciaBrotinho dias={diasEstudados} hoje={hoje} />
+
+          {(materias ?? []).length > 0 && (
+            <Bloco titulo={tx.meusCursos} icone={icones.materias} link={{ href: "/aluno/cursos", texto: tx.verTodos }}>
+              <ul className="flex flex-col gap-2">
+                {meusCursos.cursos.map((c) => (
+                  <li key={c.id}>
+                    <CartaoCurso
+                      href={`/aluno/cursos/${c.id}`}
+                      nome={c.nome}
+                      materias={c.materias.length}
+                      resumos={c.resumos}
+                      coresMaterias={c.materias.map((m) => m.cor)}
+                      inicio={c.inicio}
+                      duracaoMeses={c.duracao_meses}
+                      etapa={c.etapa}
+                      compacto
+                    />
+                  </li>
+                ))}
+                {meusCursos.semCurso.length > 0 && (
+                  <li>
+                    <CartaoCurso
+                      href={`/aluno/cursos/${SEM_CURSO}`}
+                      nome={tx.semCurso}
+                      materias={meusCursos.semCurso.length}
+                      resumos={meusCursos.resumosSemCurso}
+                      coresMaterias={meusCursos.semCurso.map((m) => m.cor)}
+                      discreto
+                      compacto
+                    />
+                  </li>
+                )}
+              </ul>
+            </Bloco>
+          )}
+
+          {resumos.length > 0 && (
+            <Bloco titulo={tx.resumosRecentes} icone={icones.resumos} link={{ href: "/aluno/cursos", texto: tx.verTodos }}>
+              <ul className="divide-y divide-linha rounded-2xl border border-linha px-4">
+                {resumos.slice(0, 4).map((r) => (
+                  <li key={r.id}>
+                    <Link href={`/aluno/resumos/${r.id}`} className="group flex items-center gap-3 py-2.5">
                       <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${prazo.atrasado ? "bg-erro-fundo text-erro" : "bg-suave text-tinta-suave"}`}
-                      >
-                        {prazo.texto}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-          {paraFazer.length > 6 && <p className="mt-2 text-sm text-tinta-suave">{fmt(tx.eMais, { n: paraFazer.length - 6 })}</p>}
-        </section>
-      )}
-
-      {!novo && !agendaCheia && agenda}
-
-      {(paraRepassar ?? 0) > 0 && (
-        <Link
-          href="/aluno/revisar"
-          className="mt-6 flex items-center justify-between gap-4 rounded-2xl border-2 border-primaria p-4 transition-colors hover:bg-primaria-suave"
-        >
-          <span>
-            <span className="block font-extrabold">{tx.repasarErros}</span>
-            <span className="block text-sm text-tinta-suave">
-              {paraRepassar === 1 ? tx.voltam1 : fmt(tx.voltamN, { n: paraRepassar ?? 0 })}
-            </span>
-          </span>
-          <span className="shrink-0 rounded-full bg-primaria px-4 py-1.5 text-sm font-bold text-white">{tx.comecar}</span>
-        </Link>
-      )}
-
-      {continuar.length > 0 && (
-        <section aria-label={tx.continuar} className="mt-6">
-          <h2 className="text-sm font-bold tracking-wide text-tinta-suave uppercase">{tx.continuar}</h2>
-          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-            {continuar.map((c) => (
-              <li key={c.href}>
-                <Link
-                  href={c.href}
-                  className="flex items-center justify-between gap-3 rounded-2xl border-2 border-linha p-4 transition-colors hover:border-primaria"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-xs font-bold text-primaria">{c.tipo === "Atividade" ? d.datas.atividade : d.datas.resumo}</span>
-                    <span className="block truncate font-extrabold">{c.titulo}</span>
-                  </span>
-                  <span className="shrink-0 rounded-full bg-primaria px-3.5 py-1 text-sm font-bold text-white" aria-hidden>
-                    {c.tipo === "Atividade" ? tx.botaoContinuar : tx.abrir}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={{ background: cores[r.cor_materia && r.cor_materia in cores ? (r.cor_materia as Cor) : "menta"].traco }}
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1 truncate font-bold group-hover:text-primaria">{r.titulo_exibido}</span>
+                      {r.origem && <span className="max-w-[40%] shrink-0 truncate text-sm text-tinta-suave">{r.origem}</span>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Bloco>
+          )}
+        </div>
       </div>
-
-      {/* Coluna da direita no desktop: progresso e atalhos. No celular tudo fica numa coluna só. */}
-      <div className="min-w-0">
-      <SequenciaBrotinho dias={diasEstudados} hoje={hoje} />
-
-      {!novo && (
-      <ul className="mt-6 grid grid-cols-2 gap-3">
-        {atalhos.map((a) => (
-          <li key={a.href}>
-            <Link href={a.href} className="block h-full rounded-2xl border border-linha p-4 transition-colors hover:border-primaria">
-              <span className="block text-3xl font-extrabold tabular-nums">{a.numero}</span>
-              <span className="mt-1 block font-bold">{a.titulo}</span>
-              <span className="block text-sm text-tinta-suave">{a.detalhe}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      )}
-
-      {(materias ?? []).length > 0 && (
-        <section className="mt-8">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-lg font-bold">{tx.meusCursos}</h2>
-            <Link href="/aluno/cursos" className="text-sm font-bold text-primaria hover:underline">
-              {tx.verTodos}
-            </Link>
-          </div>
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            {meusCursos.cursos.map((c) => (
-              <li key={c.id}>
-                <CartaoCurso
-                  href={`/aluno/cursos/${c.id}`}
-                  nome={c.nome}
-                  materias={c.materias.length}
-                  resumos={c.resumos}
-                  coresMaterias={c.materias.map((m) => m.cor)}
-                  inicio={c.inicio}
-                  duracaoMeses={c.duracao_meses}
-                  etapa={c.etapa}
-                />
-              </li>
-            ))}
-            {meusCursos.semCurso.length > 0 && (
-              <li>
-                <CartaoCurso
-                  href={`/aluno/cursos/${SEM_CURSO}`}
-                  nome={tx.semCurso}
-                  materias={meusCursos.semCurso.length}
-                  resumos={meusCursos.resumosSemCurso}
-                  coresMaterias={meusCursos.semCurso.map((m) => m.cor)}
-                  discreto
-                />
-              </li>
-            )}
-          </ul>
-        </section>
-      )}
-
-      {resumos.length > 0 && (
-        <section className="mt-8">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-lg font-bold">{tx.resumosRecentes}</h2>
-            <Link href="/aluno/cursos" className="text-sm font-bold text-primaria hover:underline">
-              {tx.verTodos}
-            </Link>
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {resumos.slice(0, 6).map((r) => (
-              <li key={r.id}>
-                <Link
-                  href={`/aluno/resumos/${r.id}`}
-                  className="inline-block rounded-full border border-linha px-3 py-1 text-sm font-bold hover:border-primaria hover:text-primaria"
-                >
-                  {r.titulo_exibido}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      </div>
-      </div>
-
     </LayoutConta>
+  );
+}
+
+/** "Assistir": a aula de demonstração. Traço, no mesmo estilo dos ícones do menu. */
+const iconePlay = (
+  <svg viewBox="0 0 24 24" className="size-6 shrink-0" aria-hidden fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M10 8.5v7l5.5-3.5z" />
+  </svg>
+);
+
+/** Ícone do menu num quadradinho verde-claro (o mesmo tamanho em todo o Início). */
+function IconeQuadro({ children, suave = false }: { children: ReactNode; suave?: boolean }) {
+  return (
+    <span
+      className={`grid size-10 shrink-0 place-items-center rounded-xl [&>svg]:size-5 ${suave ? "bg-suave text-tinta-suave" : "bg-primaria-suave text-primaria"}`}
+      aria-hidden
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Bloco do Início: título com ícone (e "Ver todos" à direita) e o conteúdo logo abaixo. */
+function Bloco({ titulo, icone, link, children }: { titulo: string; icone: ReactNode; link?: { href: string; texto: string }; children: ReactNode }) {
+  return (
+    <section>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-base font-bold">
+          <span className="text-primaria [&>svg]:size-5" aria-hidden>
+            {icone}
+          </span>
+          {titulo}
+        </h2>
+        {link && (
+          <Link href={link.href} className="shrink-0 text-sm font-bold text-primaria hover:underline">
+            {link.texto}
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Linha clicável: ícone, título (com rótulo ou detalhe) e, no fim, um botão ou uma setinha. */
+function LinhaLink({
+  href,
+  icone,
+  titulo,
+  rotulo,
+  detalhe,
+  acao,
+  destaque = false,
+  className = "",
+}: {
+  href: string;
+  icone: ReactNode;
+  titulo: string;
+  rotulo?: string;
+  detalhe?: string;
+  acao?: string;
+  destaque?: boolean;
+  className?: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`group flex items-center gap-3 rounded-2xl border p-3.5 transition-colors hover:border-primaria ${
+        destaque ? "border-primaria/40 bg-primaria-suave/40" : "border-linha"
+      } ${className}`}
+    >
+      <IconeQuadro>{icone}</IconeQuadro>
+      <span className="min-w-0 flex-1">
+        {rotulo && <span className="block text-xs font-bold text-primaria">{rotulo}</span>}
+        <span className="block truncate font-bold group-hover:text-primaria">{titulo}</span>
+        {detalhe && <span className="block text-sm text-tinta-suave">{detalhe}</span>}
+      </span>
+      {acao ? (
+        <span className="shrink-0 rounded-full bg-primaria px-4 py-1.5 text-sm font-bold text-white">{acao}</span>
+      ) : (
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden
+          className="size-5 shrink-0 text-tinta-suave group-hover:text-primaria"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m9 6 6 6-6 6" />
+        </svg>
+      )}
+    </Link>
   );
 }

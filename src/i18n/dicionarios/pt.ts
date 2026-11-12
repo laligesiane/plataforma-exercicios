@@ -637,6 +637,7 @@ export const pt = {
     comeceCursoTexto: "Dentro dele ficam as matérias, com seus resumos e mapas mentais. Se tiver professor, peça o convite da turma.",
     criarCurso: "Criar curso",
     experimentarDemo: "Experimentar a aula de demonstração",
+    demoTexto: "Veja uma aula pronta antes de começar.",
   },
   agendaHoje: {
     titulo: "Agenda de hoje",

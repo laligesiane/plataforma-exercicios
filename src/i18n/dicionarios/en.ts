@@ -669,6 +669,7 @@ export const en: Dicionario = {
     comeceCursoTexto: "It holds your subjects, with their summaries and mind maps. If you have a teacher, ask for the class invite.",
     criarCurso: "Create course",
     experimentarDemo: "Try the demo lesson",
+    demoTexto: "See a ready-made lesson before you start.",
   },
   agendaHoje: {
     titulo: "Today's schedule",

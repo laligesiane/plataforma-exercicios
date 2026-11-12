@@ -42,7 +42,7 @@ const caminhos: Record<TipoItemHoje | "atraso", ReactNode> = {
   ),
 };
 
-function Icone({ nome, className = "size-4" }: { nome: keyof typeof caminhos; className?: string }) {
+export function IconeAgenda({ nome, className = "size-4" }: { nome: keyof typeof caminhos; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden {...traco}>
       {caminhos[nome]}
@@ -74,12 +74,13 @@ export async function AgendaHoje({
   return (
     <section aria-labelledby="agenda-hoje" className={`rounded-2xl bg-primaria-suave p-5 sm:p-6 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="agenda-hoje" className="text-sm font-bold tracking-wide text-primaria uppercase">
+        <h2 id="agenda-hoje" className="flex items-center gap-2 text-sm font-bold text-primaria">
+          <IconeAgenda nome="calendario" className="size-5 shrink-0" />
           {tx.titulo}
         </h2>
         {atrasados > 0 && (
           <span className="inline-flex items-center gap-1 rounded-full bg-erro-fundo px-2.5 py-0.5 text-xs font-bold text-erro">
-            <Icone nome="atraso" className="size-3.5" />
+            <IconeAgenda nome="atraso" className="size-3.5" />
             {atrasados === 1 ? tx.atrasados1 : fmt(tx.atrasadosN, { n: atrasados })}
           </span>
         )}
@@ -87,7 +88,7 @@ export async function AgendaHoje({
 
       {itens.length === 0 ? (
         <>
-          <p className="mt-2 text-xl font-extrabold">{tx.nada}</p>
+          <p className="mt-3 text-xl font-extrabold">{tx.nada}</p>
           {proxima ? (
             <p className="mt-0.5 text-tinta-suave">
               {tx.proximaAula} <span className="inline-block first-letter:uppercase">{proxima.quando}</span> · {proxima.oque}
@@ -98,7 +99,7 @@ export async function AgendaHoje({
         </>
       ) : (
         <>
-          <p className="mt-2 text-xl font-extrabold">
+          <p className="mt-3 text-xl font-extrabold">
             {deHoje > 0 ? (deHoje === 1 ? tx.coisas1 : fmt(tx.coisasN, { n: deHoje })) : tx.nadaNovo}
           </p>
           <ul className="mt-3 flex flex-col gap-2">
@@ -115,7 +116,7 @@ export async function AgendaHoje({
                       i.atrasado ? "bg-erro-fundo text-erro" : "bg-primaria-suave text-primaria"
                     }`}
                   >
-                    <Icone nome={i.tipo} />
+                    <IconeAgenda nome={i.tipo} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{i.titulo}</span>
