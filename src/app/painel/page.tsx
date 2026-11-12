@@ -28,24 +28,26 @@ const RECENTES = 15;
 const LIMITE_LINHAS = 5000;
 
 const CAMPOS_TURMA =
-  "id, professor_id, nome, materia, idioma_ensinado, idioma_instrucao, criada_em, professor:perfil(nome), turma_aluno(count), atividade_turma(count)";
+  "id, professor_id, nome, materia, idioma_ensinado, idioma_instrucao, criada_em, professor:perfil!professor_id(nome), turma_aluno(count), atividade_turma(count)";
 
 /** Todas as turmas com professor e contagens. Se a coluna nivel (SQL 0044) ainda não existir, busca sem ela. */
 async function buscarTurmas(admin: Admin): Promise<LinhaTurma[]> {
   const comNivel = await admin.from("turma").select(`${CAMPOS_TURMA}, nivel`).order("criada_em", { ascending: false }).limit(LIMITE_LINHAS);
   if (!comNivel.error) return (comNivel.data ?? []) as unknown as LinhaTurma[];
   const semNivel = await admin.from("turma").select(CAMPOS_TURMA).order("criada_em", { ascending: false }).limit(LIMITE_LINHAS);
+  if (semNivel.error) console.error("painel: erro ao buscar turmas", comNivel.error, semNivel.error);
   return (semNivel.data ?? []) as unknown as LinhaTurma[];
 }
 
 async function buscarAtividades(admin: Admin): Promise<LinhaAtividade[]> {
-  const { data } = await admin
+  const { data, error } = await admin
     .from("atividade")
     .select(
-      "id, titulo, materia, idioma_ensinado, publicada, publica, prazo, criada_em, professor:perfil(nome), exercicio(count), atividade_turma(count)",
+      "id, titulo, materia, idioma_ensinado, publicada, publica, prazo, criada_em, professor:perfil!professor_id(nome), exercicio(count), atividade_turma(count)",
     )
     .order("criada_em", { ascending: false })
     .limit(LIMITE_LINHAS);
+  if (error) console.error("painel: erro ao buscar atividades", error);
   return (data ?? []) as unknown as LinhaAtividade[];
 }
 
