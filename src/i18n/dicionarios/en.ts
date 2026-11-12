@@ -93,6 +93,8 @@ export const en: Dicionario = {
     erroCaptcha: "We couldn't confirm you're not a robot. Wait a few seconds and try again.",
     email: "Email",
     senha: "Password",
+    mostrarSenha: "Show password",
+    esconderSenha: "Hide password",
     ou: "or",
     google: "Continue with Google",
     aceiteGoogle: "By continuing with Google, you accept the {termos} and the {privacidade}.",

@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { CampoSenha } from "@/components/ui/CampoSenha";
 import { Mensagem } from "@/components/ui/Mensagem";
-import { botaoPrimario, campo, rotulo } from "@/components/ui/estilos";
+import { botaoPrimario, rotulo } from "@/components/ui/estilos";
 import { definirSenha } from "./actions";
 
 export function FormularioSenha() {
@@ -14,21 +15,13 @@ export function FormularioSenha() {
         <label htmlFor="senha" className={rotulo}>
           Nova senha
         </label>
-        <input id="senha" name="senha" type="password" autoComplete="new-password" minLength={8} required className={campo} />
+        <CampoSenha id="senha" name="senha" autoComplete="new-password" minLength={8} required />
       </div>
       <div>
         <label htmlFor="confirmacao" className={rotulo}>
           Repita a senha
         </label>
-        <input
-          id="confirmacao"
-          name="confirmacao"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          required
-          className={campo}
-        />
+        <CampoSenha id="confirmacao" name="confirmacao" autoComplete="new-password" minLength={8} required />
       </div>
       <Mensagem estado={estado} />
       <button type="submit" disabled={enviando} className={`${botaoPrimario} w-full`}>

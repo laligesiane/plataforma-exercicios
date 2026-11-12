@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { useDicionario } from "@/i18n/cliente";
+import { CampoSenha } from "@/components/ui/CampoSenha";
 import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, botaoSecundario, campo, rotulo } from "@/components/ui/estilos";
 import { desligarMfa, passoMfa, salvarNome, salvarSenha, type EstadoMfa } from "./actions";
@@ -34,13 +35,13 @@ export function FormularioSenhaPerfil() {
         <label htmlFor="senha" className={rotulo}>
           {t.novaSenha}
         </label>
-        <input id="senha" name="senha" type="password" minLength={8} required autoComplete="new-password" className={campo} />
+        <CampoSenha id="senha" name="senha" minLength={8} required autoComplete="new-password" />
       </div>
       <div>
         <label htmlFor="confirmacao" className={rotulo}>
           {t.repitaSenha}
         </label>
-        <input id="confirmacao" name="confirmacao" type="password" minLength={8} required autoComplete="new-password" className={campo} />
+        <CampoSenha id="confirmacao" name="confirmacao" minLength={8} required autoComplete="new-password" />
       </div>
       <Mensagem estado={estado} />
       <button type="submit" disabled={enviando} className={botaoSecundario}>

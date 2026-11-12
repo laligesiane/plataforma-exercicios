@@ -1,5 +1,6 @@
 "use client";
 
+import { CampoSenha } from "@/components/ui/CampoSenha";
 import { useActionState, useEffect } from "react";
 import { registrarEvento } from "@/lib/analytics/cliente";
 import { Mensagem } from "@/components/ui/Mensagem";
@@ -40,7 +41,7 @@ export function FormularioCadastro({ papel, idioma }: { papel: "professor" | "al
         <label htmlFor="senha" className={rotulo}>
           {d.auth.senha}
         </label>
-        <input id="senha" name="senha" type="password" autoComplete="new-password" minLength={8} required className={campo} />
+        <CampoSenha id="senha" name="senha" autoComplete="new-password" minLength={8} required />
       </div>
       <div>
         <label htmlFor="idioma" className={rotulo}>

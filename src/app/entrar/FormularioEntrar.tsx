@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Captcha, useCaptcha } from "@/components/auth/Captcha";
 import { useActionState, useState } from "react";
+import { CampoSenha } from "@/components/ui/CampoSenha";
 import { CampoCodigo } from "@/components/ui/CampoCodigo";
 import { Mensagem } from "@/components/ui/Mensagem";
 import { botaoPrimario, botaoTexto, campo, rotulo } from "@/components/ui/estilos";
@@ -87,7 +88,7 @@ function EntrarComSenha({ proximo, email, setEmail }: Props) {
             {d.entrar.esqueci}
           </Link>
         </div>
-        <input id="senha" name="senha" type="password" autoComplete="current-password" required className={campo} />
+        <CampoSenha id="senha" name="senha" autoComplete="current-password" required />
       </div>
       <Captcha reiniciar={estado} aoMudar={captcha.aoMudar} />
       <Mensagem estado={estado} />
