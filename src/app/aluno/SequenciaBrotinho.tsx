@@ -5,7 +5,7 @@ import { META_SEMANA, fraseDoBrotinho, semanaAtual, sequenciaAtual } from "@/lib
 
 
 /** Meta leve da semana com o Brotinho: sem ranking, sem cobrança de todo dia. */
-export async function SequenciaBrotinho({ dias, hoje }: { dias: Set<string>; hoje: string }) {
+export async function SequenciaBrotinho({ dias, hoje, className = "" }: { dias: Set<string>; hoje: string; className?: string }) {
   const d0 = await obterDicionario();
   const tx = d0.semana;
   const semana = semanaAtual(dias, hoje);
@@ -13,11 +13,11 @@ export async function SequenciaBrotinho({ dias, hoje }: { dias: Set<string>; hoj
   const sequencia = sequenciaAtual(dias, hoje);
   const cumpriu = naSemana >= META_SEMANA;
   // O Brotinho cresce com os dias estudados na semana.
-  const tamanho = 56 + Math.min(naSemana, 5) * 8;
+  const tamanho = 44 + Math.min(naSemana, 5) * 5;
 
   return (
-    <section className="mt-6 flex items-center gap-4 rounded-2xl border border-linha p-4 sm:p-5">
-      <div className="flex size-24 shrink-0 items-end justify-center">
+    <section className={`flex items-center gap-4 rounded-2xl border border-linha p-4 ${className}`}>
+      <div className="flex size-16 shrink-0 items-end justify-center">
         <Mascote tamanho={tamanho} animado={cumpriu} />
       </div>
       <div className="min-w-0 flex-1">

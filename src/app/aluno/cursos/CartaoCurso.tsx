@@ -17,6 +17,7 @@ export async function CartaoCurso({
   duracaoMeses = null,
   etapa = null,
   discreto = false,
+  compacto = false,
 }: {
   href: string;
   nome: string;
@@ -28,6 +29,8 @@ export async function CartaoCurso({
   etapa?: string | null;
   /** Para o grupo "Sem curso": borda tracejada. */
   discreto?: boolean;
+  /** No Início: uma linha só (ícone, nome, progresso), sem virar coluna no computador. */
+  compacto?: boolean;
 }) {
   const d = await obterDicionario();
   const tx = d.cursos;
@@ -35,23 +38,25 @@ export async function CartaoCurso({
   return (
     <Link
       href={href}
-      className={`group flex h-full items-center gap-4 rounded-3xl border-2 p-4 transition-colors hover:border-primaria sm:flex-col sm:items-stretch sm:p-5 ${
+      className={`group flex h-full items-center transition-colors hover:border-primaria ${
+        compacto ? "gap-3 rounded-2xl border p-3.5" : "gap-4 rounded-3xl border-2 p-4 sm:flex-col sm:items-stretch sm:p-5"
+      } ${
         discreto ? "border-dashed border-linha" : "border-linha bg-fundo"
       }`}
     >
       <span
-        className={`flex size-12 shrink-0 items-center justify-center rounded-2xl ${
+        className={`flex shrink-0 items-center justify-center ${compacto ? "size-10 rounded-xl" : "size-12 rounded-2xl"} ${
           discreto ? "bg-suave text-tinta-suave" : "bg-primaria-suave text-primaria"
         }`}
       >
-        <Icone nome="pasta" className="size-6" />
+        <Icone nome="pasta" className={compacto ? "size-5" : "size-6"} />
       </span>
       <span className="min-w-0 grow">
-        <span className="block truncate text-lg leading-tight font-extrabold group-hover:text-primaria">{nome}</span>
+        <span className={`block truncate leading-tight font-extrabold group-hover:text-primaria ${compacto ? "text-base" : "text-lg"}`}>{nome}</span>
         <span className="mt-0.5 block text-sm text-tinta-suave">
           {materias === 1 ? tx.materias1 : fmt(tx.materiasN, { n: materias })} · {resumos === 1 ? d.aluno.resumos1 : fmt(d.aluno.resumosN, { n: resumos })}
         </span>
-        {coresMaterias.length > 0 && (
+        {coresMaterias.length > 0 && !compacto && (
           <span className="mt-2 flex gap-1" aria-hidden>
             {coresMaterias.slice(0, 8).map((c, i) => (
               <span
@@ -63,7 +68,7 @@ export async function CartaoCurso({
           </span>
         )}
         {(etapa || p) && (
-          <span className="mt-3 block">
+          <span className={`${compacto ? "mt-2" : "mt-3"} block`}>
             <span className="flex items-baseline justify-between gap-2 text-xs">
               <span className="truncate font-bold">{etapa ?? ""}</span>
               {p && <span className="shrink-0 font-bold text-tinta-suave tabular-nums">{p.porcentagem}%</span>}
@@ -83,7 +88,7 @@ export async function CartaoCurso({
       <svg
         viewBox="0 0 24 24"
         aria-hidden
-        className="size-5 shrink-0 text-tinta-suave group-hover:text-primaria sm:hidden"
+        className={`size-5 shrink-0 text-tinta-suave group-hover:text-primaria ${compacto ? "" : "sm:hidden"}`}
         fill="none"
         stroke="currentColor"
         strokeWidth={2}

@@ -670,6 +670,7 @@ export const es: Dicionario = {
     comeceCursoTexto: "Dentro van las materias, con sus resúmenes y mapas mentales. Si tienes profesor, pídele la invitación al grupo.",
     criarCurso: "Crear curso",
     experimentarDemo: "Probar la clase de demostración",
+    demoTexto: "Mira una clase lista antes de empezar.",
   },
   agendaHoje: {
     titulo: "Agenda de hoy",
