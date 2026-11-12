@@ -98,6 +98,8 @@ export const pt = {
     erroCaptcha: "Não conseguimos confirmar que você não é um robô. Espere alguns segundos e tente de novo.",
     email: "E-mail",
     senha: "Senha",
+    mostrarSenha: "Mostrar senha",
+    esconderSenha: "Esconder senha",
     ou: "ou",
     google: "Continuar com Google",
     aceiteGoogle: "Ao continuar com o Google, você aceita os {termos} e a {privacidade}.",
