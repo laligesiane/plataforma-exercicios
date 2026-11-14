@@ -1,7 +1,14 @@
 // Eventos que a Repasa manda para o Google Analytics 4.
 // sign_up e login são nomes recomendados pelo GA4 (ganham relatórios prontos); os outros são nossos.
 
-export type NomeEvento = "sign_up" | "login" | "atividade_enviada" | "resumo_criado" | "jogo_concluido";
+export type NomeEvento =
+  | "sign_up"
+  | "login"
+  | "atividade_enviada"
+  | "resumo_criado"
+  | "jogo_concluido"
+  | "resumo_compartilhado"
+  | "resumo_copiado";
 
 export type ParametrosEvento = Record<string, string | number | boolean>;
 

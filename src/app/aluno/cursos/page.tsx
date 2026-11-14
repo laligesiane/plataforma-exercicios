@@ -35,6 +35,20 @@ export default async function MeusCursos() {
       titulo={tx.titulo}
       descricao={tx.descricao}
     >
+      {/* Escrever já, sem criar curso nem matéria: o resumo vai para "Meus resumos". */}
+      <Link
+        href="/aluno/resumos/novo"
+        className="group mt-6 flex items-center gap-3 rounded-2xl border border-primaria/40 bg-primaria-suave/40 p-4 transition-colors hover:border-primaria"
+      >
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primaria-suave text-primaria [&>svg]:size-5" aria-hidden>
+          {icones.resumos}
+        </span>
+        <span className="min-w-0">
+          <span className="block font-bold group-hover:text-primaria">{tx.escreverResumo}</span>
+          <span className="block text-sm text-tinta-suave">{tx.escreverResumoTexto}</span>
+        </span>
+      </Link>
+
       {/* Resumos dos professores ficam na página de cada turma; aqui ela aparece primeiro, para não se perder. */}
       {temTurma && (
         <section id="das-turmas" className="mt-6 scroll-mt-24" aria-labelledby="titulo-das-turmas">

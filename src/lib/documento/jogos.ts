@@ -51,8 +51,18 @@ export function cartoesParaCompletar(cartoes: Cartao[]): Cartao[] {
   return cartoes.filter((c) => c.frase && c.frase.toLowerCase().includes(c.frente.toLowerCase()));
 }
 
-/** Cartões de termo e explicação. As lacunas (negrito no meio da frase) não entram: não são definições. */
-export const cartoesDeConceito = (cartoes: Cartao[]) => cartoes.filter((c) => c.tipo !== "lacuna");
+/** Abaixo disso não dá para montar memória, quiz nem ligar pares só com termos e explicações. */
+const MINIMO_DE_CONCEITOS = 3;
+
+/**
+ * Cartões de termo e explicação. As lacunas (palavra no meio da frase) ficam de fora porque não são definições,
+ * a não ser que o resumo quase não tenha definições (texto simples): aí a frase com a palavra escondida vira a pista,
+ * para os jogos funcionarem mesmo assim.
+ */
+export function cartoesDeConceito(cartoes: Cartao[]): Cartao[] {
+  const conceitos = cartoes.filter((c) => c.tipo !== "lacuna");
+  return conceitos.length >= MINIMO_DE_CONCEITOS ? conceitos : cartoes;
+}
 
 /** Os cartões que cada jogo usa. */
 export function cartoesDoJogo(modo: ModoJogo, cartoes: Cartao[]): Cartao[] {

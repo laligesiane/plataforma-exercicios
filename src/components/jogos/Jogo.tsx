@@ -18,7 +18,18 @@ import type { AcoesFim } from "./comum";
  * Escolhe os 10 cartões da rodada e monta o jogo pedido.
  * "Jogar de novo" embaralha outra vez; "Outros 10 cartões" passa para a próxima rodada.
  */
-export function Jogo({ modo, cartoes, resumoId }: { modo: ModoJogo; cartoes: Cartao[]; resumoId: string }) {
+export function Jogo({
+  modo,
+  cartoes,
+  resumoId,
+  hrefJogos = `/aluno/resumos/${resumoId}/jogar`,
+}: {
+  modo: ModoJogo;
+  cartoes: Cartao[];
+  resumoId: string;
+  /** Para onde "Outros jogos" leva no fim (o resumo compartilhado tem a lista em outro endereço). */
+  hrefJogos?: string;
+}) {
   const [rodada, setRodada] = useState(0);
   const [vez, setVez] = useState(0);
   // Cada jogo usa só os cartões que fazem sentido para ele (ex.: lacunas só no "Complete a frase").
@@ -37,7 +48,7 @@ export function Jogo({ modo, cartoes, resumoId }: { modo: ModoJogo; cartoes: Car
             setVez(0);
           }
         : undefined,
-    hrefJogos: `/aluno/resumos/${resumoId}/jogar`,
+    hrefJogos,
     aoTerminar: () => registrarEvento("jogo_concluido", { modo, cartoes: daRodada.length }),
   };
 

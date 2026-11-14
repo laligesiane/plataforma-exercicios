@@ -13,7 +13,8 @@ import { formatarData, tituloAula } from "@/lib/aulas";
 import { idiomaNaMateria } from "@/lib/idiomas";
 import { iaConfigurada } from "@/lib/pratica/gerar";
 import { exigirPapel } from "@/lib/perfil";
-import { camposResumo, documentoDoResumo, type Resumo } from "@/lib/resumos";
+import { camposResumo, documentoDoResumo, tituloResumo, type Resumo } from "@/lib/resumos";
+import { CompartilharResumo } from "@/components/CompartilharResumo";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export default async function ResumoDoAluno({ params }: { params: Promise<{ id: string }> }) {
@@ -23,13 +24,15 @@ export default async function ResumoDoAluno({ params }: { params: Promise<{ id: 
   const tx = d.resumo;
   const locale = LANG_HTML[idioma];
   const supabase = await criarClienteServidor();
-  const [{ data }, { data: praticas }] = await Promise.all([
+  const [{ data }, { data: praticas }, compartilhado] = await Promise.all([
     supabase
       .from("resumo")
       .select(`${camposResumo}, materia_id, turma(nome, materia, idioma_ensinado), aula(data, titulo), materia(id, nome, curso(nome))`)
       .eq("id", id)
       .maybeSingle(),
     supabase.from("pratica").select("id, titulo").eq("resumo_id", id).order("criada_em", { ascending: false }),
+    // Separado: se o SQL do compartilhar (0047) ainda não rodou, a coluna não existe e o resto da página segue igual.
+    supabase.from("resumo").select("link_compartilhado").eq("id", id).not("materia_id", "is", null).maybeSingle(),
   ]);
   if (!data) notFound();
 
@@ -68,6 +71,7 @@ export default async function ResumoDoAluno({ params }: { params: Promise<{ id: 
             temMapa={temMapa}
             gerarMapa={materia ? gerarMapaDoResumo.bind(null, data.id) : undefined}
             excluir={materia ? apagarResumoAluno : undefined}
+            compartilhar={Boolean(materia && !compartilhado.error && compartilhado.data)}
           />
         </div>
         <div className="mt-5">
@@ -85,6 +89,15 @@ export default async function ResumoDoAluno({ params }: { params: Promise<{ id: 
               {tx.cartoesEJogos}
             </Link>
           </section>
+        )}
+
+        {/* Só o resumo do próprio aluno (de uma matéria dele) sai por link. */}
+        {materia && !compartilhado.error && compartilhado.data && (
+          <CompartilharResumo
+            id={data.id}
+            titulo={tituloResumo(data as unknown as Resumo)}
+            chaveInicial={(compartilhado.data.link_compartilhado as string | null) ?? null}
+          />
         )}
 
         {temTexto && iaConfigurada() && (

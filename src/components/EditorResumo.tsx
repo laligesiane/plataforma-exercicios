@@ -24,6 +24,9 @@ import {
 
 type AulaOpcao = { id: string; rotulo: string };
 
+/** Onde guardar um resumo novo (a matéria do aluno), quando dá para escolher. Vazio = "Meus resumos". */
+type Destino = { nome: string; rotulo: string; vazio: string; opcoes: AulaOpcao[] };
+
 /** Troca o nó no caminho (índices a partir dos ramos) usando `mudar`. */
 function atualizarNo(mapa: Mapa, caminho: number[], mudar: (n: No) => No | null): Mapa {
   const andar = (lista: No[], [i, ...resto]: number[]): No[] => {
@@ -110,6 +113,7 @@ export function EditorResumo({
   aulaInicial,
   publicacao,
   comIa = false,
+  destino,
 }: {
   salvar: (estado: EstadoFormulario, formData: FormData) => Promise<EstadoFormulario>;
   ocultos: Record<string, string>;
@@ -120,6 +124,8 @@ export function EditorResumo({
   publicacao?: boolean;
   /** Mostra "Gerar resumo de um PDF, slides ou texto" (só quando a IA está ligada). */
   comIa?: boolean;
+  /** Escolher onde guardar (opcional): resumo novo fora de uma matéria. */
+  destino?: Destino;
 }) {
   const [estado, acao, enviando] = useActionState(salvar, null);
   const d = useDicionario();
@@ -209,7 +215,7 @@ export function EditorResumo({
 
       {comIa && <GerarResumoDeMaterial aoGerar={usarGerado} aberto={!resumo} />}
 
-      <div className={`grid gap-4 ${aulas ? "sm:grid-cols-2" : ""}`}>
+      <div className={`grid gap-4 ${aulas || destino ? "sm:grid-cols-2" : ""}`}>
         <div>
           <label htmlFor="titulo" className={rotulo}>
             {tx.titulo}
@@ -237,6 +243,21 @@ export function EditorResumo({
             ))}
           </select>
         </div>
+        )}
+        {destino && (
+          <div>
+            <label htmlFor={destino.nome} className={rotulo}>
+              {destino.rotulo}
+            </label>
+            <select id={destino.nome} name={destino.nome} defaultValue="" className={campo}>
+              <option value="">{destino.vazio}</option>
+              {destino.opcoes.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.rotulo}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
       </div>
 

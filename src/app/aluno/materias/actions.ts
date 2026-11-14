@@ -16,6 +16,7 @@ import { camposResumo, documentoDoResumo, lerConteudo, type Resumo, lerCorResumo
 import { marcarEvento } from "@/lib/analytics/servidor";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { duracaoEmMeses, lerData } from "@/lib/cursos";
+import { materiaPessoal } from "@/lib/resumos-pessoais";
 
 const tx = async () => (await obterDicionario()).erros;
 
@@ -152,7 +153,7 @@ export async function salvarResumoAluno(_estado: EstadoFormulario, formData: For
   await exigirPapel("aluno");
 
   const id = String(formData.get("id") ?? "");
-  const materiaId = String(formData.get("materia_id") ?? "");
+  let materiaId = String(formData.get("materia_id") ?? "");
   const titulo = String(formData.get("titulo") ?? "").trim().slice(0, 200);
   const { conteudo, texto } = lerConteudo(formData.get("conteudo"));
   let mapa;
@@ -169,18 +170,28 @@ export async function salvarResumoAluno(_estado: EstadoFormulario, formData: For
   if (palavrao) return { erro: palavrao };
 
   const supabase = await criarClienteServidor();
+  // Resumo novo sem matéria escolhida: vai para "Meus resumos", criada agora se for o primeiro.
+  const solto = !id && !materiaId;
+  if (solto) {
+    materiaId = (await materiaPessoal(supabase, (await obterDicionario()).resumo.materiaPessoal)) ?? "";
+    if (!materiaId) return { erro: (await tx()).naoSalvouResumo };
+    revalidatePath("/aluno/cursos", "layout");
+  }
   const valores = { titulo, texto, conteudo, mapa, cor: lerCorResumo(formData.get("cor")) };
-  const { error } = id
+  const { data: salvo, error } = id
     ? await supabase
         .from("resumo")
         .update({ ...valores, atualizado_em: new Date().toISOString() })
         .eq("id", id)
-    : await supabase.from("resumo").insert({ materia_id: materiaId, ...valores });
+        .select("id")
+        .maybeSingle()
+    : await supabase.from("resumo").insert({ materia_id: materiaId, ...valores }).select("id").single();
   if (error) return { erro: (await tx()).naoSalvouResumo };
   if (!id) await marcarEvento("resumo_criado", { papel: "aluno" });
 
   revalidatePath(`/aluno/materias/${materiaId}`);
-  redirect(`/aluno/materias/${materiaId}`);
+  // Quem escreveu sem escolher matéria vai direto para o resumo, para já estudar e jogar.
+  redirect(solto && salvo ? `/aluno/resumos/${salvo.id}` : `/aluno/materias/${materiaId}`);
 }
 
 export async function apagarResumoAluno(formData: FormData) {
