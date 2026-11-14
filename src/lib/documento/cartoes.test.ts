@@ -123,3 +123,64 @@ describe("cartões de texto simples (sem títulos nem negrito)", () => {
     expect(estruturado.some((c) => c.frase?.startsWith("A Revolução"))).toBe(false);
   });
 });
+
+describe("poema e frases com quebra de linha (Shift+Enter)", () => {
+  const hb = { type: "hardBreak" as const };
+  const linhas = (...ls: string[]) => ({
+    type: "paragraph" as const,
+    content: ls.flatMap((l, i) => (i === 0 ? [t(l)] : [hb, t(l)])),
+  });
+  const poema: Documento = {
+    type: "doc",
+    content: [
+      linhas(
+        "Se você pensa que é um derrotado,",
+        "você será derrotado.",
+        "Se não pensar “quero a qualquer custo!”",
+        "Não conseguirá nada.",
+        "Mesmo que você queira vencer,",
+        "mas pensa que não vai conseguir,",
+        "a vitória não sorrirá para você.",
+      ),
+      linhas(
+        "Se você fizer as coisas pela metade,",
+        "você será fracassado.",
+        "Nós descobrimos neste mundo",
+        "que o sucesso começa pela intenção da gente",
+        "e tudo se determina pelo nosso espírito.",
+      ),
+    ],
+  } as Documento;
+  const cartoes = cartoesDoDocumento(poema);
+
+  it("não corta a frase no \"é\" quando não é uma definição", () => {
+    expect(cartoes.some((c) => c.tipo === "definicao")).toBe(false);
+    expect(cartoes.some((c) => /pensa que$/i.test(c.frente))).toBe(false);
+  });
+
+  it("as linhas não grudam e cada verso fica na frase inteira", () => {
+    for (const c of cartoes) {
+      expect(c.verso).not.toMatch(/[,.!?”][\p{L}]/u);
+      expect(c.frase).toBe(c.verso);
+    }
+    expect(cartoes.map((c) => c.frase)).toContain("Se você pensa que é um derrotado, você será derrotado.");
+    expect(cartoes.map((c) => c.frase)).toContain("Mesmo que você queira vencer, mas pensa que não vai conseguir, a vitória não sorrirá para você.");
+  });
+
+  it("não esconde um \"Não\" que começa a frase depois das aspas", () => {
+    expect(cartoes.some((c) => c.frente === "Não")).toBe(false);
+  });
+
+  it("dá cartões para os jogos", () => {
+    expect(cartoes.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("lista de vocabulário em linhas continua separada", () => {
+    const vocab = cartoesDoDocumento({ type: "doc", content: [linhas("Hola - olá", "Gracias - obrigado", "Adiós - tchau")] } as Documento);
+    expect(vocab.map((c) => [c.frente, c.verso])).toEqual([
+      ["Hola", "Olá"],
+      ["Gracias", "Obrigado"],
+      ["Adiós", "Tchau"],
+    ]);
+  });
+});

@@ -35,7 +35,7 @@ export default async function JogarResumo({ params }: { params: Promise<{ id: st
           <Icone nome={info.modo} className="size-7 text-primaria" /> {t.lista[info.modo].nome}
         </h1>
         <p className="mt-1 mb-5 text-sm text-tinta-suave">{titulo}</p>
-        <Jogo modo={info.modo} cartoes={cartoes} resumoId={id} />
+        <Jogo modo={info.modo} cartoes={cartoes} resumoId={id} semente={crypto.randomUUID()} />
       </main>
     </>
   );

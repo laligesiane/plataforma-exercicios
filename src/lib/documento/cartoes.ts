@@ -14,8 +14,13 @@ export const CARTOES_POR_RODADA = 10;
 
 const LIMITE_VERSO = 400;
 
+// Quebra de linha (Shift+Enter, versos de poema) vira "\n": sem isso as linhas grudavam ("derrotado,você").
 const textoDe = (no: No): string =>
-  no.type === "text" ? no.text : (no.content ?? []).map(textoDe).join(no.type === "bulletList" || no.type === "orderedList" ? "\n" : "");
+  no.type === "text"
+    ? no.text
+    : no.type === "hardBreak"
+      ? "\n"
+      : (no.content ?? []).map(textoDe).join(no.type === "bulletList" || no.type === "orderedList" ? "\n" : "");
 
 /** Limpa os espaços e, se passar do limite, corta no fim de uma frase, para não ficar frase pela metade. */
 const encurtar = (t: string) => {
@@ -165,11 +170,24 @@ function paragrafosDe(nos: No[]): string[] {
   return saida;
 }
 
-const frasesDe = (texto: string) =>
-  texto
-    .split(/(?<=[.!?…;])\s+|\n+/)
+/**
+ * As frases de um parágrafo. Antes de separar, junta as linhas que continuam a mesma frase
+ * (verso que termina em vírgula, ou linha sem ponto final seguida de outra que começa com minúscula),
+ * para um poema não virar pedaços de frase. Linhas soltas, como uma lista de vocabulário, continuam separadas.
+ */
+export function frasesDe(texto: string): string[] {
+  const juntas: string[] = [];
+  for (const linha of texto.split(/\n+/).map((l) => l.trim()).filter(Boolean)) {
+    const anterior = juntas.at(-1);
+    const continua = anterior !== undefined && (/[,;:–—-]$/.test(anterior) || (!/[.!?…"”»)]$/.test(anterior) && /^\p{Ll}/u.test(linha)));
+    if (continua) juntas[juntas.length - 1] = `${anterior} ${linha}`;
+    else juntas.push(linha);
+  }
+  return juntas
+    .flatMap((l) => l.split(/(?<=[.!?…;]["”»')]?)\s+/))
     .map((f) => f.trim())
     .filter((f) => f.length >= 6 && f.length <= 320);
+}
 
 /** Artigos no começo do termo ("A fotossíntese é..." vira "Fotossíntese"). */
 const ARTIGO_INICIAL = /^(?:o|a|os|as|um|uma|el|la|los|las|lo|the|an?)\s+/iu;
@@ -178,6 +196,17 @@ const ARTIGO_INICIAL = /^(?:o|a|os|as|um|uma|el|la|los|las|lo|the|an?)\s+/iu;
 const PRONOMES = new Set(
   "ele ela eles elas isso isto aquilo esse essa este esta esses essas estes estas aquele aquela nós eu você vocês ello ella ellos ellas esto eso aquello it this that these those he she they we there here".split(" "),
 );
+
+/** Palavras que abrem uma oração, e não um termo: "Se você pensa que é...", "Quando ... é", "Não é...". */
+const INICIOS_DE_ORACAO = new Set(
+  "se que quando porque pois como onde mas e ou nem não já também mesmo embora enquanto então assim aqui ali lá quem qual quais cada nunca sempre muito si cuando donde pero y o ni no aunque mientras entonces if when because as where but and or not also though while then".split(" "),
+);
+
+/** Pronome pessoal no meio do "termo" quer dizer que é um pedaço de frase ("Se você pensa que"). */
+const PRONOMES_PESSOAIS = new Set("eu tu você vocês ele ela nós eles elas yo tú usted ustedes él ella nosotros ellos ellas i you he she we they".split(" "));
+
+/** Termo de verdade não termina em palavrinha de ligação ("... pensa que", "... parte de"). */
+const LIGACOES = new Set("que de da do das dos e ou a o as os em no na nos nas para por com se um uma ao à del la el los las y en con of to and or the an in on for with".split(" "));
 
 /** "Exemplo: ...", "Atenção: ..." são avisos, não termos. */
 const ROTULOS = new Set(
@@ -202,8 +231,21 @@ export function definicaoSimples(frase: string): { termo: string; explicacao: st
   if (!m) return null;
   const termo = m[1].trim().replace(ARTIGO_INICIAL, "").replace(/[.,;]+$/, "");
   const palavras = termo.split(/\s+/);
-  if (!termo || palavras.length > 6 || PRONOMES.has(palavras[0].toLowerCase()) || ROTULOS.has(termo.toLowerCase()) || !termoBom(termo)) return null;
+  const minusculas = palavras.map((p) => p.toLowerCase().replace(/[^\p{L}]/gu, ""));
+  if (
+    !termo ||
+    palavras.length > 6 ||
+    PRONOMES.has(minusculas[0]) ||
+    INICIOS_DE_ORACAO.has(minusculas[0]) ||
+    minusculas.some((p) => PRONOMES_PESSOAIS.has(p)) ||
+    (palavras.length > 1 && LIGACOES.has(minusculas.at(-1) ?? "")) ||
+    ROTULOS.has(termo.toLowerCase()) ||
+    !termoBom(termo)
+  )
+    return null;
   const explicacao = m[2].trim();
+  // Explicação que termina em vírgula é frase pela metade, não definição.
+  if (/[,;:–—-]$/.test(explicacao)) return null;
   return {
     termo: termo.charAt(0).toLocaleUpperCase() + termo.slice(1),
     explicacao: explicacao.charAt(0).toLocaleUpperCase() + explicacao.slice(1),
@@ -218,7 +260,13 @@ export function palavraChave(frase: string): string | null {
   const palavras = frase.match(/[\p{L}\d][\p{L}\d'-]*/gu) ?? [];
   if (palavras.length < 5) return null;
   const meio = palavras.slice(1);
-  const nome = (p: string) => /^\p{Lu}\p{Ll}/u.test(p) && p.length >= 3;
+  // Nome próprio: maiúscula no meio da frase, mas não um "Não" ou "Se" que começa outra frase depois de aspas.
+  const nome = (p: string) =>
+    /^\p{Lu}\p{Ll}/u.test(p) &&
+    p.length >= 3 &&
+    !PALAVRAS_FRACAS.has(p.toLowerCase()) &&
+    !INICIOS_DE_ORACAO.has(p.toLowerCase()) &&
+    !PRONOMES_PESSOAIS.has(p.toLowerCase());
   const i = meio.findIndex((p) => nome(p) || /^\d{3,4}$/.test(p));
   if (i >= 0) {
     // Nome com mais de uma palavra ("Minas Gerais", "Dom Pedro I") fica inteiro.
