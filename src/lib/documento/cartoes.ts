@@ -134,7 +134,103 @@ export function cartoesDoDocumento(doc: Documento): Cartao[] {
   };
   doc.content.forEach(visitar);
 
+  // Texto simples, sem títulos nem negrito (ou com poucos): os cartões saem das próprias frases.
+  if (cartoes.length < MINIMO_ANTES_DO_TEXTO) {
+    for (const paragrafo of paragrafosDe(doc.content)) {
+      for (const frase of frasesDe(paragrafo)) {
+        const def = definicaoSimples(frase);
+        if (def) {
+          adicionar(def.termo, def.explicacao, "definicao", frase);
+          continue;
+        }
+        const chave = palavraChave(frase);
+        if (chave) adicionar(chave, frase, "lacuna", frase);
+      }
+    }
+  }
+
   return cartoes;
+}
+
+/** Abaixo disso, o resumo tem pouca estrutura (títulos e negritos) e os jogos também usam as frases do texto. */
+const MINIMO_ANTES_DO_TEXTO = CARTOES_POR_RODADA;
+
+/** Todos os parágrafos, inclusive os de listas e citações, cada um como texto corrido. */
+function paragrafosDe(nos: No[]): string[] {
+  const saida: string[] = [];
+  for (const no of nos) {
+    if (no.type === "paragraph") saida.push(textoDe(no));
+    else if (no.type !== "text" && no.type !== "heading") saida.push(...paragrafosDe(no.content ?? []));
+  }
+  return saida;
+}
+
+const frasesDe = (texto: string) =>
+  texto
+    .split(/(?<=[.!?…;])\s+|\n+/)
+    .map((f) => f.trim())
+    .filter((f) => f.length >= 6 && f.length <= 320);
+
+/** Artigos no começo do termo ("A fotossíntese é..." vira "Fotossíntese"). */
+const ARTIGO_INICIAL = /^(?:o|a|os|as|um|uma|el|la|los|las|lo|the|an?)\s+/iu;
+
+/** Frases que começam assim não dizem de quem estão falando, então não viram termo e explicação. */
+const PRONOMES = new Set(
+  "ele ela eles elas isso isto aquilo esse essa este esta esses essas estes estas aquele aquela nós eu você vocês ello ella ellos ellas esto eso aquello it this that these those he she they we there here".split(" "),
+);
+
+/** "Exemplo: ...", "Atenção: ..." são avisos, não termos. */
+const ROTULOS = new Set(
+  "exemplo exemplos ex obs observação observações atenção nota dica importante lembre resumo conclusão ejemplo ejemplos nota consejo example examples note tip summary".split(" "),
+);
+
+/** "Hola significa olá": tradução curta também vale. */
+const VERBOS_DE_TRADUCAO = "significa|quer dizer|means";
+
+const VERBOS_DE_DEFINICAO = "é|são|significa|significam|consiste em|consistem em|refere-se a|representa|representam|corresponde a|es|son|consiste en|se refiere a|is|are|means|refers to";
+
+/**
+ * Definição escrita sem negrito: "Fotossíntese é ...", "Mitose: ...", "Ser – to be".
+ * O termo tem de ser curto (até 6 palavras) para não pegar uma frase qualquer com "é" no meio.
+ */
+export function definicaoSimples(frase: string): { termo: string; explicacao: string } | null {
+  const m =
+    frase.match(/^([^:–—]{2,60}?)\s*[:–—]\s+(.{2,})$/u) ??
+    frase.match(/^([^:–—]{2,60}?)\s+-\s+(.{2,})$/u) ??
+    frase.match(new RegExp(`^([^,:;]{2,60}?),?\\s+(?:${VERBOS_DE_DEFINICAO})\\s+(.{8,})$`, "iu")) ??
+    frase.match(new RegExp(`^([^,:;]{2,60}?)\\s+(?:${VERBOS_DE_TRADUCAO})\\s+(.{2,})$`, "iu"));
+  if (!m) return null;
+  const termo = m[1].trim().replace(ARTIGO_INICIAL, "").replace(/[.,;]+$/, "");
+  const palavras = termo.split(/\s+/);
+  if (!termo || palavras.length > 6 || PRONOMES.has(palavras[0].toLowerCase()) || ROTULOS.has(termo.toLowerCase()) || !termoBom(termo)) return null;
+  const explicacao = m[2].trim();
+  return {
+    termo: termo.charAt(0).toLocaleUpperCase() + termo.slice(1),
+    explicacao: explicacao.charAt(0).toLocaleUpperCase() + explicacao.slice(1),
+  };
+}
+
+/**
+ * A palavra que vai ficar escondida numa frase comum: de preferência um nome próprio ou uma data
+ * no meio da frase; senão, a palavra mais longa que seja um termo de verdade.
+ */
+export function palavraChave(frase: string): string | null {
+  const palavras = frase.match(/[\p{L}\d][\p{L}\d'-]*/gu) ?? [];
+  if (palavras.length < 5) return null;
+  const meio = palavras.slice(1);
+  const nome = (p: string) => /^\p{Lu}\p{Ll}/u.test(p) && p.length >= 3;
+  const i = meio.findIndex((p) => nome(p) || /^\d{3,4}$/.test(p));
+  if (i >= 0) {
+    // Nome com mais de uma palavra ("Minas Gerais", "Dom Pedro I") fica inteiro.
+    let fim = i + 1;
+    if (nome(meio[i])) while (fim < meio.length && (nome(meio[fim]) || /^[IVX]{1,4}$/.test(meio[fim]))) fim++;
+    const trecho = meio.slice(i, fim).join(" ");
+    if (frase.includes(trecho)) return trecho;
+    return meio[i];
+  }
+  const candidatas = meio.filter((p) => p.length >= 6 && !/\d/.test(p) && termoBom(p));
+  if (!candidatas.length) return null;
+  return candidatas.reduce((a, b) => (b.length > a.length ? b : a));
 }
 
 /**

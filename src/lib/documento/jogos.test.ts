@@ -50,10 +50,14 @@ describe("pistas sem entregar a resposta", () => {
 
 describe("lacunas não viram termo e explicação", () => {
   it("só entram no Complete e nos Cartões", () => {
-    const lista = [cartao(1, "titulo"), cartao(2, "lacuna"), cartao(3)];
-    expect(cartoesDoJogo("memoria", lista).map((c) => c.id)).toEqual(["c1", "c3"]);
-    expect(cartoesDoJogo("complete", lista).map((c) => c.id)).toEqual(["c2", "c3"]);
-    expect(cartoesDoJogo("cartoes", lista)).toHaveLength(3);
+    const lista = [cartao(1, "titulo"), cartao(2, "lacuna"), cartao(3), cartao(4)];
+    expect(cartoesDoJogo("memoria", lista).map((c) => c.id)).toEqual(["c1", "c3", "c4"]);
+    expect(cartoesDoJogo("complete", lista).map((c) => c.id)).toEqual(["c2", "c3", "c4"]);
+    expect(cartoesDoJogo("cartoes", lista)).toHaveLength(4);
+  });
+  it("mas entram em todos os jogos quando o resumo quase não tem definições (texto simples)", () => {
+    const lista = [cartao(1, "lacuna"), cartao(2, "lacuna"), cartao(3)];
+    expect(cartoesDoJogo("memoria", lista)).toHaveLength(3);
   });
 });
 

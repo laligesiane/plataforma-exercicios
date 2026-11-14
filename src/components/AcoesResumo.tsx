@@ -4,6 +4,7 @@ import { useDicionario } from "@/i18n/cliente";
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Icone } from "@/components/jogos/Icones";
+import { iconeCompartilhar } from "@/components/CompartilharResumo";
 
 const traco = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const Svg = ({ children }: { children: ReactNode }) => (
@@ -51,6 +52,7 @@ export function AcoesResumo({
   temMapa,
   gerarMapa,
   excluir,
+  compartilhar = false,
 }: {
   id: string;
   materiaId: string | null;
@@ -58,6 +60,8 @@ export function AcoesResumo({
   temMapa: boolean;
   gerarMapa?: () => Promise<{ erro: string } | void>;
   excluir?: (formData: FormData) => void | Promise<void>;
+  /** Mostra o atalho "Compartilhar", que desce até a seção do link. */
+  compartilhar?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -102,6 +106,16 @@ export function AcoesResumo({
             <Icone nome="jogos" className="size-4.5" />
             {tx.cartoesJogos}
           </Link>
+        )}
+        {compartilhar && (
+          <a
+            href="#compartilhar"
+            className={`${pilula} esconder-no-foco border-linha px-2 text-tinta hover:border-primaria hover:text-primaria sm:px-3.5`}
+          >
+            {iconeCompartilhar}
+            <span className="hidden sm:inline">{tx.compartilhar}</span>
+            <span className="sr-only sm:hidden">{tx.compartilhar}</span>
+          </a>
         )}
         {materiaId && (
           <Link href={`/aluno/materias/${materiaId}/resumos/${id}`} className={`${pilula} esconder-no-foco border-linha px-2 text-tinta hover:border-primaria hover:text-primaria sm:px-3.5`}>

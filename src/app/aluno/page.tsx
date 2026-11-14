@@ -172,6 +172,7 @@ export default async function MinhaConta() {
                   </div>
                 </div>
               </div>
+              <LinhaLink href="/aluno/resumos/novo" icone={icones.resumos} titulo={tx.escreverResumo} detalhe={tx.escreverResumoTexto} className="mt-3" />
               <LinhaLink href="/experimente" icone={iconePlay} titulo={tx.experimentarDemo} detalhe={tx.demoTexto} className="mt-3" />
             </section>
           )}
@@ -299,6 +300,9 @@ export default async function MinhaConta() {
               </ul>
             </Bloco>
           )}
+
+          {/* Escrever um resumo sem precisar criar curso nem matéria antes. */}
+          {!novo && <LinhaLink href="/aluno/resumos/novo" icone={icones.resumos} titulo={tx.escreverResumo} detalhe={tx.escreverResumoTexto} />}
         </div>
       </div>
     </LayoutConta>

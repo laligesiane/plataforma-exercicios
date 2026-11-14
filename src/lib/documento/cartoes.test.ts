@@ -75,3 +75,51 @@ describe("cartões do resumo", () => {
     expect(lac.frase).toContain("classificar dados novos");
   });
 });
+
+describe("cartões de texto simples (sem títulos nem negrito)", () => {
+  const simples: Documento = {
+    type: "doc",
+    content: [
+      p(t("A fotossíntese é o processo em que as plantas produzem o próprio alimento usando a luz do sol.")),
+      p(t("Mitose: divisão celular que gera duas células iguais.")),
+      p(t("Ser - to be")),
+      p(t("Exemplo: as folhas verdes.")),
+      p(t("Ela acontece principalmente nas folhas.")),
+      p(t("A Revolução Francesa começou em 1789 e mudou a política da Europa.")),
+      p(t("Os cloroplastos guardam a clorofila, que absorve a energia luminosa.")),
+    ],
+  };
+  const cartoes = cartoesDoDocumento(simples);
+
+  it("frases que definem viram termo e explicação", () => {
+    expect(cartoes.find((c) => c.frente === "Fotossíntese")).toMatchObject({
+      tipo: "definicao",
+      verso: "O processo em que as plantas produzem o próprio alimento usando a luz do sol.",
+    });
+    expect(cartoes.find((c) => c.frente === "Mitose")?.tipo).toBe("definicao");
+    expect(cartoes.find((c) => c.frente === "Ser")?.verso).toBe("To be");
+  });
+
+  it("avisos e pronomes não viram termo", () => {
+    expect(cartoes.some((c) => c.frente === "Exemplo" || c.frente === "Ela")).toBe(false);
+  });
+
+  it("as outras frases viram lacunas com a palavra mais importante", () => {
+    const revolucao = cartoes.find((c) => c.frase?.startsWith("A Revolução"));
+    expect(revolucao).toMatchObject({ tipo: "lacuna", frente: "Revolução Francesa" });
+    const cloro = cartoes.find((c) => c.frase?.startsWith("Os cloroplastos"));
+    expect(cloro?.tipo).toBe("lacuna");
+    expect(cloro?.frase).toContain(cloro!.frente);
+  });
+
+  it("texto simples dá para todos os jogos", async () => {
+    const { jogos, cartoesUteis } = await import("./jogos");
+    for (const j of jogos) expect(cartoesUteis(j.modo, cartoes), j.modo).toBeGreaterThanOrEqual(j.minimo);
+  });
+
+  it("resumo bem estruturado não ganha cartões de frases", () => {
+    const termos = Array.from({ length: 10 }, (_, i) => p(t(`Termo${i}`, true), t(` é uma explicação comprida número ${i}.`)));
+    const estruturado = cartoesDoDocumento({ type: "doc", content: [...termos, p(t("A Revolução Francesa começou em 1789 e mudou tudo."))] });
+    expect(estruturado.some((c) => c.frase?.startsWith("A Revolução"))).toBe(false);
+  });
+});
