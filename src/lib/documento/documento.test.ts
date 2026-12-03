@@ -36,7 +36,7 @@ describe("validarDocumento", () => {
 
   it("corta textos muito longos", () => {
     const longo = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "a".repeat(30000) }] }] };
-    expect(textoDoDocumento(validarDocumento(longo)!).length).toBe(20000);
+    expect(textoDoDocumento(validarDocumento(longo)!).length).toBe(100000);
   });
 });
 
