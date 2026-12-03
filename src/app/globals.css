@@ -267,9 +267,18 @@ body {
     break-after: avoid;
   }
   .documento blockquote,
-  .documento li,
+  .documento li:not(:has(> ul, > ol)),
   figure {
     break-inside: avoid;
+  }
+  /* itens que contêm sub-listas podem quebrar entre os sub-itens */
+  .documento li:has(> ul, > ol) {
+    break-inside: auto;
+  }
+  .documento p,
+  .documento li {
+    orphans: 2;
+    widows: 2;
   }
 }
 
