@@ -10,7 +10,7 @@ export type NoBloco = {
 export type No = NoTexto | NoBloco;
 export type Documento = { type: "doc"; content: No[] };
 
-export const LIMITE_CARACTERES = 20000;
+export const LIMITE_CARACTERES = 100000;
 
 const blocos = new Set(["paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "hardBreak", "horizontalRule"]);
 const marcas = new Set(["bold", "italic", "highlight"]);
@@ -35,7 +35,8 @@ export function validarDocumento(entrada: unknown): Documento | null {
       return ms.length ? { type: "text", text, marks: ms } : { type: "text", text };
     }
     if (typeof n.type !== "string" || !blocos.has(n.type)) return null;
-    const bloco: NoBloco = { type: n.type as NoBloco["type"] };
+      if (restante <= 0 && n.type !== "horizontalRule" && n.type !== "hardBreak") return null;
+      const bloco: NoBloco = { type: n.type as NoBloco["type"] };
     if (n.type === "heading") bloco.attrs = { level: n.attrs?.level === 3 ? 3 : 2 };
     if (Array.isArray(n.content)) {
       const filhos = n.content.flatMap((f) => limpar(f, profundidade + 1) ?? []);
